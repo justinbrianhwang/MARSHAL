@@ -1,5 +1,8 @@
 # Reproducibility and run-to-run variance of MARSHAL results
 
+> **Legacy score.** This page documents the legacy MARSHAL-Graded and Strict criteria. The README result tables
+> report the proposed MARSHAL Score (README, *Metrics & the MARSHAL Score*); Strict is reported separately.
+
 ## Protocol v2: five runs per VLM-based controller, three for InterFuser
 
 Under protocol v2 ([evaluation_protocol_v2.md](evaluation_protocol_v2.md)) every VLM-based closed-loop controller is
@@ -114,7 +117,7 @@ The following controlled probe is *consistent* with the picture above: the contr
 it covers (`oracle`, `baseline`) are the near-deterministic end of the spectrum. It is
 **not** evidence that the learned models are deterministic — they are not sampled here.
 
-- **Controllers:** `oracle` (privileged upper bound) and `baseline` (Traffic-Manager
+- **Controllers:** `oracle` (privileged reference) and `baseline` (Traffic-Manager
   autopilot).
 - **Scenarios:** `green_stop` (STOP), `crash_detour` (DETOUR), `conflicting_authorities`
   (STOP).

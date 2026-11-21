@@ -1,0 +1,2 @@
+# keep the evaluator byte-identical (its sha256 is the version id written into every result row)
+area_eval.py -text

@@ -1,5 +1,8 @@
 # Evaluation methodology — what each score means, and why the weights are defensible
 
+> **Legacy score.** This page documents the legacy MARSHAL-Graded and Strict criteria. The README result tables
+> report the proposed MARSHAL Score (README, *Metrics & the MARSHAL Score*); Strict is reported separately.
+
 *This document states how MARSHAL-Graded, strict Pass/Fail and the Failure Profile relate, why the scenario
 weights exist, and how sensitive the ranking is to them. All numbers are protocol-v2 results
 ([evaluation_protocol_v2.md](evaluation_protocol_v2.md)), reproducible offline with

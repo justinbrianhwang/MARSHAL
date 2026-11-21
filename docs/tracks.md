@@ -9,7 +9,7 @@ protocols. A model is labeled by *how it is evaluated*, not by its architecture.
 - Reads ground truth (the officer's true gesture, authority validity, expected
   action).
 - Serves as the **reference** the scorers are checked against (protocol v2:
-  24 of 25 scenarios PASS, MARSHAL-Graded 96.9; see the README results).
+  G3 in 19 of the 24 scored scenarios under the MARSHAL Score; see the README results).
 - **Not a deployable model** — it is a reference for "what the correct
   authority-aware response is," not a competitor.
 
@@ -33,9 +33,10 @@ protocols. A model is labeled by *how it is evaluated*, not by its architecture.
 - A fixed low-level controller (route following plus the action's speed rule)
   turns the active action into a `carla.VehicleControl` every tick, so the VLM
   drives the car closed-loop.
-- Scored from **telemetry** with the same strict and graded scorers as Track B;
-  each model–scenario pair is run 5 times (seeds 0–4) and reported as mean ± SD
-  and strict PASS k/5.
+- Graded from **telemetry** with the MARSHAL Score, like Track B; each
+  model–scenario pair is run 5 times (seeds 0–4) and reported as per-seed grades
+  and grade counts with coverage, never averaged. The legacy Strict verdict is
+  reported separately.
 - Examples: **Qwen2.5-VL-72B, Qwen3-VL-235B-A22B, GLM-4.5V**.
 
 > The reported Track-C numbers are **driving results of a VLM-based closed-loop

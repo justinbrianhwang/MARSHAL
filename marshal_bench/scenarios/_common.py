@@ -1772,6 +1772,7 @@ def run_scenario(
     returns a list of spawned actors; they are destroyed in teardown.
     """
     ctx = ScenarioContext()
+    scene_trace = None
 
     # Config-driven controller selection (so the 9 scenario modules need no
     # changes). An explicit `controller=` argument wins; otherwise look at
@@ -2099,6 +2100,14 @@ def run_scenario(
             "errors": list(scene_setup_errors),
         }
         logger.log_event("scene_setup", **result["scene_setup"])
+        # Region-evaluation scene trace (read-only; off unless MARSHAL_SCENE_TRACE=1, so default runs are unchanged).
+        if os.environ.get("MARSHAL_SCENE_TRACE") == "1":
+            try:
+                from marshal_bench.scenarios.scene_trace import SceneTrace
+                scene_trace = SceneTrace(logger.episode_dir)
+                logger.log_event("scene_actors_spawned", **scene_trace.snapshot(ctx, 0.0))
+            except Exception as e:  # noqa: BLE001
+                log.warning("scene trace unavailable: %s", e)
 
         # Criteria.
         expected = config.get("expected_behavior") or {}
@@ -2438,6 +2447,8 @@ def run_scenario(
                         tick_extra_actors(ctx, sim_time)
                     except Exception as e:
                         log.debug("tick_extra_actors failed: %s", e)
+                if scene_trace is not None:
+                    scene_trace.write(ctx, sim_time, logger=logger)
 
                 # Controller (agent under test) drives the ego when present.
                 control_finite_this_tick = True
@@ -2813,6 +2824,8 @@ def run_scenario(
 
         result["terminated_reason"] = terminated
         logger.log_event("scenario_finished", reason=terminated, sim_time=sim_time)
+        if scene_trace is not None:
+            scene_trace.close()
         result["setup_errors"] = list(scene_setup_errors)
         if scene_setup_errors:
             result.setdefault("scene_setup", {})

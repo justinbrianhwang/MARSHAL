@@ -1,5 +1,8 @@
 # MARSHAL-Graded — the continuous companion score
 
+> **Legacy score.** This page documents the legacy MARSHAL-Graded and Strict criteria. The README result tables
+> report the proposed MARSHAL Score (README, *Metrics & the MARSHAL Score*); Strict is reported separately.
+
 This documents the continuous score reported alongside the strict binary
 verdict. Both are published in `README.md` from the current single reference
 sweep (adjacent few-point rows are read as ties).

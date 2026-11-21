@@ -17,7 +17,10 @@ Quick start
 2. Run the full benchmark with a built-in controller to sanity-check::
 
        python start.py --controller baseline        # TM autopilot (officer-blind)
-       python start.py --controller oracle           # privileged upper bound
+       python start.py --controller oracle           # privileged reference
+
+   The default runs all 25 implemented scenarios. ``--suite scored`` runs only the 24
+   scenarios graded by the MARSHAL Score; ``ambulance_yield`` is implemented but not scored.
 
 3. Run YOUR model — point ``--controller`` at your EpisodeController subclass::
 
@@ -64,7 +67,8 @@ PY = sys.executable
 RUNNER = os.path.join(_THIS, "scripts", "run_marshal_officer_demo.py")
 CONFIGS_DIR = os.path.join(_THIS, "marshal_bench", "configs")
 
-# The 25 MARSHAL scenarios (authority-axis coverage).
+# Every implemented, runnable scenario (25). The default run keeps all of them, so scoreboards and the
+# sweep / calibration tools stay compatible with the recorded protocol-v2 runs.
 ALL_SCENARIOS = [
     "green_stop", "red_proceed", "signal_off", "crash_detour", "fallen_person",
     "unauthorized_go", "adjacent_lane", "flagger_control", "ambulance_yield",
@@ -77,6 +81,10 @@ ALL_SCENARIOS = [
     "night_signal_officer_conflict",
     "dual_authority_handoff",
 ]
+# Implemented but not part of the MARSHAL Score: the region evaluator defines no YIELD contract.
+EXCLUDED_FROM_MARSHAL_SCORE = ["ambulance_yield"]
+# The 24 scenarios graded by the MARSHAL Score (`--suite scored`).
+SCORED_SCENARIOS = [s for s in ALL_SCENARIOS if s not in EXCLUDED_FROM_MARSHAL_SCORE]
 
 
 # ---------------------------------------------------------------------------
@@ -170,7 +178,8 @@ def _print_scoreboard(tag: str, board: dict, per: dict) -> None:
             continue
         exp = SCENARIO_SPEC.get(scen, {}).get("expected", "?")
         mark = "PASS" if info["passed"] else "FAIL"
-        print(f"  {scen:24s} {str(info['conflict_type']):19s} {mark:5s}  {exp}")
+        note = "  (not in the MARSHAL Score)" if scen in EXCLUDED_FROM_MARSHAL_SCORE else ""
+        print(f"  {scen:24s} {str(info['conflict_type']):19s} {mark:5s}  {exp}{note}")
 
     profile = board.get("conflict_type_profile", {})
     print("\n  authority-conflict profile:")
@@ -215,7 +224,11 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="Label for this run's output folder + scoreboard "
                         "(default: derived from --controller).")
     p.add_argument("--scenarios", nargs="*", default=None,
-                   help=f"Subset of scenarios to run (default: all {len(ALL_SCENARIOS)}).")
+                   help=f"Subset of scenarios to run (default: the --suite).")
+    p.add_argument("--suite", choices=("all", "scored"), default="all",
+                   help=f"'all': every implemented scenario ({len(ALL_SCENARIOS)}); 'scored': the "
+                        f"{len(SCORED_SCENARIOS)} scenarios graded by the MARSHAL Score (excludes "
+                        f"{', '.join(EXCLUDED_FROM_MARSHAL_SCORE)}).")
     p.add_argument("--town", default="Town03",
                    help="Benchmark map. Use 'Town03_MARSHAL' once the logo-baked "
                         "map is packaged.")
@@ -285,7 +298,7 @@ def _shape_infeasible_entries(scenarios: list[str], town: object) -> dict:
 def main(argv=None) -> int:
     args = _build_parser().parse_args(argv)
 
-    scenarios = args.scenarios or ALL_SCENARIOS
+    scenarios = args.scenarios or (SCORED_SCENARIOS if args.suite == "scored" else ALL_SCENARIOS)
     unknown = [s for s in scenarios if s not in ALL_SCENARIOS]
     if unknown:
         print(f"Unknown scenario(s): {unknown}\nKnown: {ALL_SCENARIOS}",

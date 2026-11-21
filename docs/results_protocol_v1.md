@@ -1,5 +1,8 @@
 # Results under protocol v1
 
+> **Legacy score.** This page documents the legacy MARSHAL-Graded and Strict criteria. The README result tables
+> report the proposed MARSHAL Score (README, *Metrics & the MARSHAL Score*); Strict is reported separately.
+
 These are the results measured under evaluation protocol v1 (`protocol_version` "v1"). They are kept as recorded
 and are not combined with protocol v2 results; the current results are in the [README](../README.md#results)
 and [docs/evaluation_protocol_v2.md](evaluation_protocol_v2.md).
@@ -39,7 +42,7 @@ MARSHAL evaluates three kinds of system, reported as **separate tracks** because
 they receive different inputs and are scored under different protocols (full
 definitions: [docs/tracks.md](tracks.md)):
 
-- **Track A — Privileged oracle.** Reads ground truth; the upper bound the scorer
+- **Track A — Privileged oracle.** Reads ground truth; the privileged reference the scorer
   is calibrated against (25/25). Not a deployable model.
 - **Track B — Closed-loop driving agent.** Produces `VehicleControl` every tick in
   CARLA, scored from telemetry, on its native sensor rig. *TransFuser, InterFuser,

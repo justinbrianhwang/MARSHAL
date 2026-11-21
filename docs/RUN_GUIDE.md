@@ -1,5 +1,8 @@
 # MARSHAL Run Guide: re-analysis and simulation re-run
 
+> **Legacy score.** This page documents the legacy MARSHAL-Graded and Strict criteria. The README result tables
+> report the proposed MARSHAL Score (README, *Metrics & the MARSHAL Score*); Strict is reported separately.
+
 This guide gives a new collaborator two routes:
 
 - **Route A (re-analysis):** regenerate the tables and analysis from the logs we provide. No simulator or GPU is needed.

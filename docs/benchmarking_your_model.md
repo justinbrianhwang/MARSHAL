@@ -13,7 +13,7 @@ metric suite and the Requirement Score).
 
   ```bash
   python start.py --controller baseline --tag baseline   # lower bound
-  python start.py --controller oracle   --tag oracle      # upper bound
+  python start.py --controller oracle   --tag oracle      # privileged reference
   ```
 
 ## 2. Write a controller
@@ -93,7 +93,7 @@ Copy the final `scoreboard.json` into [`../results/`](../results/) to commit it.
 
 | track | what it sees | examples |
 |-------|--------------|----------|
-| **A — oracle** | privileged `ground_truth` | reference upper bound (shipped) |
+| **A — oracle** | privileged `ground_truth` | privileged reference controller (shipped) |
 | **B — sensor/E2E** | `observation["image"]` + ego state | TransFuser, InterFuser, TCP |
 | **C — VLM** | `observation["image"]` → prompt → action | OpenEMMA, OpenDriveVLA, … |
 

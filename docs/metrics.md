@@ -1,5 +1,8 @@
 # Metrics — the MARSHAL contextual metric suite
 
+> **Legacy score.** This page documents the legacy MARSHAL-Graded and Strict criteria. The README result tables
+> report the proposed MARSHAL Score (README, *Metrics & the MARSHAL Score*); Strict is reported separately.
+
 This document gives, for **every** MARSHAL metric: (a) a plain-language purpose,
 (b) its formal definition, (c) the **failure mode** it captures, and (d) **why an
 existing driving metric cannot replace it**. All definitions here are transcribed

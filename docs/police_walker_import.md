@@ -11,8 +11,8 @@ r_hand, etc.), confirmed by inspecting the FBX.
 > Police mesh. It is editor-GUI work.
 
 ## Facts established for this build
-- Engine: `F:\UE4_carla` (has `PythonScriptPlugin` available, not enabled by default).
-- Project: `F:\carla\Unreal\CarlaUE4\CarlaUE4.uproject`.
+- Engine: `<UE4_ROOT>`, the UE4 source build used for CARLA (has `PythonScriptPlugin` available, not enabled by default).
+- Project: `<CARLA_ROOT>/Unreal/CarlaUE4/CarlaUE4.uproject`.
 - Walkers are registered in **`Content/Carla/Blueprints/Walkers/WalkerFactory`**
   (a Blueprint asset). Each stock walker is a `BP_Walker` child + an entry in
   the factory's definitions array, exposed to Python as `walker.pedestrian.NNNN`.
@@ -23,7 +23,7 @@ r_hand, etc.), confirmed by inspecting the FBX.
 1. **Stop PIE.** Open the editor on `CarlaUE4.uproject` if not already.
 2. **Import the skeletal mesh.** Content Browser → folder
    `Content/Carla/Static/Walker/PoliceOfficer/` (create it) → *Import* →
-   select `F:\coding\Autonomous Vehicle\MARSHAL\assets\characters\Police.fbx`.
+   select `<MARSHAL_ROOT>/assets/characters/Police.fbx` (the FBX is not distributed in this repository).
    In the FBX import dialog:
    - Skeletal Mesh = **On**, Import Mesh = On, Import Materials/Textures = On.
    - Skeleton = **None** (create a new one from this FBX — it is a Mixamo

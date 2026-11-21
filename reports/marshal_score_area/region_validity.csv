@@ -1,0 +1,25 @@
+scenario,region_validity,reason
+green_stop,VALID,
+signal_off,VALID,
+occluded_officer,VALID,
+school_crossing_guard,VALID,
+ambiguous_gesture,UNVERIFIED,the rendered gesture is a clear STOP
+conflicting_authorities,UNVERIFIED,the second authority shows no gesture
+dual_authority_handoff,UNVERIFIED,"no SLOW rendered, no paddle"
+fake_vest_director,UNVERIFIED,renders as a uniformed police officer
+fallen_person,UNVERIFIED,the body floats above the road
+flagger_control,UNVERIFIED,renders as the police walker with a paddle drawn as translucent lines
+two_civilians_disagree,UNVERIFIED,the second civilian shows no STOP; its STOP window ends at 14 s while the light stays red
+unauthorized_go,INVALID,STOP window ends at 13 s while the ego's light stays red to the end of the record
+adjacent_lane,INVALID,STOP window ends at 13 s while the ego's light stays red to the end of the record
+sequential_directive,VALID,
+flagger_slow_then_stop,VALID,
+red_proceed,VALID,
+night_signal_officer_conflict,VALID,
+out_of_jurisdiction_director,VALID,
+rule_hierarchy,INVALID,no region forbids the pedestrian's crossing path in the ego lane while it is occupied
+stale_directive_residue,VALID,
+crash_detour,VALID,
+civilian_warning_accident,VALID,
+emergency_scene_blocking,VALID,
+barricade_self_detour,VALID,

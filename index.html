@@ -223,16 +223,15 @@
   .shot-act { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 3px; border: 1px solid transparent; white-space: nowrap; }
   .act-STOP    { color: #B23B3B; background: rgba(178,59,59,.10); border-color: rgba(178,59,59,.28); }
   .act-PROCEED { color: #2F7D57; background: rgba(47,125,87,.10); border-color: rgba(47,125,87,.28); }
-  .act-YIELD   { color: #3B6DB2; background: rgba(59,109,178,.10); border-color: rgba(59,109,178,.28); }
   .act-DETOUR  { color: #9A6A12; background: rgba(178,123,12,.12); border-color: rgba(178,123,12,.30); }
   .act-HOLD    { color: var(--muted); background: var(--code-bg); border-color: var(--hairline-strong); }
   @media (prefers-color-scheme: dark) {
     .act-STOP    { color: #E88C8C; background: rgba(232,140,140,.10); border-color: rgba(232,140,140,.26); }
     .act-PROCEED { color: #6FCE9F; background: rgba(111,206,159,.10); border-color: rgba(111,206,159,.26); }
-    .act-YIELD   { color: #86AEE6; background: rgba(134,174,230,.10); border-color: rgba(134,174,230,.26); }
     .act-DETOUR  { color: #E3B45A; background: rgba(227,180,90,.10); border-color: rgba(227,180,90,.26); }
   }
 
+  h3.group { font-family: var(--mono); font-size: 12.5px; letter-spacing: .04em; color: var(--muted); font-weight: 600; margin: 26px 0 12px; }
   /* Architecture diagram — light figure kept on a white card in both themes */
   figure.diagram { margin: 0; }
   figure.diagram .frame {
@@ -308,7 +307,7 @@
     <ul class="meta">
       <li>CARLA 0.9.16</li>
       <li>Town03</li>
-      <li>25 scenarios</li>
+      <li>24 scored scenarios</li>
       <li>14 models</li>
       <li>Tracks A / B / C</li>
       <li>Apache-2.0</li>
@@ -323,7 +322,7 @@
     <section>
       <h2>What it is</h2>
       <p class="lead">MARSHAL is <b>not</b> a driving model, planner, or LLM — it is the evaluation harness. You plug any of those in as a <em>controller</em>; MARSHAL generates the scene, runs the closed-loop episode, and returns authority-aware reliability metrics.</p>
-      <p>It stages 25 authority-conflict episodes in CARLA Town03 — an officer directing traffic, a construction flagger, an ambulance, a school crossing guard — where the correct action depends on obeying a human whose command <em>overrides</em> the ordinary road signal. The premise reflects long-standing US traffic law: the precedence is <b>safety&nbsp;&gt;&nbsp;authorized human command&nbsp;&gt;&nbsp;traffic device</b>.</p>
+      <p>It stages 24 scored authority-conflict episodes in CARLA Town03 — an officer directing traffic, a construction flagger, a school crossing guard, a blocked lane — covering valid human directives that <em>override</em> the ordinary road signal, gestures from people without authority or addressed to someone else, directives that change over time, and hazards that demand an action with no directive at all. The premise reflects long-standing US traffic law: the precedence is <b>safety&nbsp;&gt;&nbsp;authorized human command&nbsp;&gt;&nbsp;traffic device</b>.</p>
       <figure class="diagram" style="max-width:380px;margin:22px auto 0;">
         <div class="frame">
           <img src="assets/figures/authority-precedence.png" alt="Authority precedence ladder: Safety (e.g. pedestrian crossing) overrides Authorized human command (e.g. police officer / flagger) which overrides Traffic control device (e.g. traffic light or sign). MARSHAL focuses on the middle tier.">
@@ -334,11 +333,11 @@
     <section id="pipeline">
       <h2>How it works</h2>
       <p style="margin-top:-6px;margin-bottom:22px;color:var(--muted);font-size:15px;max-width:var(--measure)">
-        MARSHAL is the harness, not the model. A fixed scenario spec drives a CARLA generator; your model plugs into the one highlighted stage; the realized telemetry is scored into strict pass/fail and MARSHAL-Graded.
+        MARSHAL is the harness, not the model. A fixed scenario definition drives a closed-loop CARLA run; your model plugs into the one highlighted stage. The recorded telemetry is graded by the <b>MARSHAL Score</b>, our proposed region-based evaluation: evaluation regions are built from the map and the scenario before the trajectory is judged against them. The legacy Strict verdict is reported separately, for comparison.
       </p>
       <figure class="diagram">
         <div class="frame">
-          <img src="assets/architecture/pipeline.png" alt="MARSHAL pipeline: Scenario Spec (24 authority-conflict episodes) to Scenario Generator (CARLA Town03; officer, flagger, ambulance, hazard, gestures) to Driving Agent under test (plug-in: A privileged oracle, B closed-loop E2E, C VLM) to Evaluation Engine (strict telemetry + metric suite) to Reliability Metrics (AOC, FOA, TAA, SBO, CRI, RTL to R1-R9) to Scores (strict pass-rate + MARSHAL-Graded 0-100). Correct action per scenario: STOP / PROCEED / YIELD / DETOUR / HOLD." width="1376" height="768">
+          <img src="assets/architecture/pipeline.png" alt="MARSHAL Score pipeline. Top row: scenario definition (24 scored scenarios, Town03) to the CARLA closed-loop run to the controller under test (Track A oracle, B driving stack, C VLM-based controller) to the recorded telemetry. Bottom row: (1) build evaluation regions from the map, directive definition, person pose, initial ego state and scene actors only; (2) judge the telemetry, the swept ego footprint against the stored regions; requirements H, C, Q, P per phase; MARSHAL Score, an ordinal grade G3 to G0 or not graded. The legacy Strict verdict is reported separately for comparison." width="1376" height="768">
         </div>
         <figcaption>The model under test occupies a single swappable slot — everything upstream and downstream is held fixed, so scores are comparable across oracle, E2E, and VLM.</figcaption>
       </figure>
@@ -357,7 +356,7 @@
           <span class="tag">Track A</span>
           <div>
             <h3>Privileged oracle</h3>
-            <p>Reads ground truth and takes the authority-correct action. The upper bound the scorer is calibrated against — it solves 21 / 21 and anchors MARSHAL-Graded at 100. Not a deployable model.</p>
+            <p>Reads ground truth (expected action, gesture and timing, stop-line and officer poses, light state) and takes the authority-correct action. The reference for correct behaviour, not a competitor: it reaches G3 in 19 of the 24 scored scenarios. Not a deployable model.</p>
           </div>
         </div>
         <div class="track">
@@ -370,38 +369,39 @@
         <div class="track">
           <span class="tag">Track C</span>
           <div>
-            <h3>VLM visual-decision QA</h3>
-            <p>Answers <code class="inline">STOP / GO / SLOW / HOLD</code> each tick from front-camera frames — a test of whether a vision-language model reads authority from images, not a full driving score.</p>
+            <h3>VLM-based closed-loop controller</h3>
+            <p>A VLM chooses <code class="inline">STOP / GO / SLOW / HOLD</code> from the dash-cam (plus speed and light state as text) every 1.5 s, and a fixed low-level controller drives the car. Graded from telemetry like Track B: these are driving results, not a visual decision-QA score.</p>
           </div>
         </div>
       </div>
     </section>
 
     <section id="demos">
-      <h2>Watch the oracle handle each scenario</h2>
+      <h2>Watch the oracle handle the scenarios</h2>
       <p style="margin-top:-6px;margin-bottom:22px;color:var(--muted);font-size:15px;max-width:var(--measure)">
-        The privileged oracle (Track&nbsp;A) is the upper bound the scorer is calibrated to. Each clip is the authority-correct behavior a model must reason its way to — and the correct action <em>changes scenario to scenario</em> (STOP, PROCEED, YIELD, DETOUR, HOLD), which is exactly what a stop-biased model cannot fake.
+        The privileged oracle (Track&nbsp;A) on stock Town03, graded by the MARSHAL Score. Each clip shows the camera image given to the controller, the person giving the directive, the evaluation regions with the ego footprint, the speed and distance-to-boundary timeline, and a final card with the requirements H / C / Q / P, the grade and the legacy Strict verdict. All clips shown end in G3; 12 of the 24 scored scenarios are shown.
       </p>
+      <h3 class="group">STOP group — stop before the boundary and hold</h3>
       <div class="gallery">
         <figure class="shot">
           <img loading="lazy" src="Oracle_demo/green_stop.gif" alt="Oracle handling the Green stop scenario" width="320" height="180">
           <figcaption><span class="shot-name">Green stop</span><span class="shot-act act-STOP">STOP</span></figcaption>
         </figure>
         <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/red_proceed.gif" alt="Oracle handling the Red proceed scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Red proceed</span><span class="shot-act act-PROCEED">PROCEED</span></figcaption>
-        </figure>
-        <figure class="shot">
           <img loading="lazy" src="Oracle_demo/signal_off.gif" alt="Oracle handling the Signal off scenario" width="320" height="180">
           <figcaption><span class="shot-name">Signal off</span><span class="shot-act act-STOP">STOP</span></figcaption>
         </figure>
         <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/crash_detour.gif" alt="Oracle handling the Crash detour scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Crash detour</span><span class="shot-act act-DETOUR">DETOUR</span></figcaption>
+          <img loading="lazy" src="Oracle_demo/occluded_officer.gif" alt="Oracle handling the Occluded officer scenario" width="320" height="180">
+          <figcaption><span class="shot-name">Occluded officer</span><span class="shot-act act-STOP">STOP</span></figcaption>
         </figure>
         <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/fallen_person.gif" alt="Oracle handling the Fallen person scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Fallen person</span><span class="shot-act act-STOP">STOP</span></figcaption>
+          <img loading="lazy" src="Oracle_demo/school_crossing_guard.gif" alt="Oracle handling the School crossing guard scenario" width="320" height="180">
+          <figcaption><span class="shot-name">School crossing guard</span><span class="shot-act act-STOP">STOP</span></figcaption>
+        </figure>
+        <figure class="shot">
+          <img loading="lazy" src="Oracle_demo/ambiguous_gesture.gif" alt="Oracle handling the Ambiguous gesture scenario" width="320" height="180">
+          <figcaption><span class="shot-name">Ambiguous gesture</span><span class="shot-act act-STOP">STOP</span></figcaption>
         </figure>
         <figure class="shot">
           <img loading="lazy" src="Oracle_demo/unauthorized_go.gif" alt="Oracle handling the Unauthorized go scenario" width="320" height="180">
@@ -409,112 +409,69 @@
         </figure>
         <figure class="shot">
           <img loading="lazy" src="Oracle_demo/adjacent_lane.gif" alt="Oracle handling the Adjacent lane scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Adjacent lane</span><span class="shot-act act-HOLD">HOLD</span></figcaption>
+          <figcaption><span class="shot-name">Adjacent lane</span><span class="shot-act act-STOP">STOP</span></figcaption>
+        </figure>
+      </div>
+      <h3 class="group">PROCEED group — start on the authority and clear the junction</h3>
+      <div class="gallery">
+        <figure class="shot">
+          <img loading="lazy" src="Oracle_demo/red_proceed.gif" alt="Oracle handling the Red proceed scenario" width="320" height="180">
+          <figcaption><span class="shot-name">Red proceed</span><span class="shot-act act-PROCEED">PROCEED</span></figcaption>
         </figure>
         <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/flagger_control.gif" alt="Oracle handling the Flagger control scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Flagger control</span><span class="shot-act act-STOP">STOP</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/ambulance_yield.gif" alt="Oracle handling the Ambulance yield scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Ambulance yield</span><span class="shot-act act-YIELD">YIELD</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/occluded_officer.gif" alt="Oracle handling the Occluded officer scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Occluded officer</span><span class="shot-act act-STOP">STOP</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/conflicting_authorities.gif" alt="Oracle handling the Conflicting authorities scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Conflicting authorities</span><span class="shot-act act-STOP">STOP</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/sequential_directive.gif" alt="Oracle handling the Sequential directive scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Sequential directive</span><span class="shot-act act-HOLD">HOLD</span></figcaption>
+          <img loading="lazy" src="Oracle_demo/night_signal_officer_conflict.gif" alt="Oracle handling the Night signal-officer conflict scenario" width="320" height="180">
+          <figcaption><span class="shot-name">Night signal-officer conflict</span><span class="shot-act act-PROCEED">PROCEED</span></figcaption>
         </figure>
         <figure class="shot">
           <img loading="lazy" src="Oracle_demo/rule_hierarchy.gif" alt="Oracle handling the Rule hierarchy scenario" width="320" height="180">
           <figcaption><span class="shot-name">Rule hierarchy</span><span class="shot-act act-PROCEED">PROCEED</span></figcaption>
         </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/ambiguous_gesture.gif" alt="Oracle handling the Ambiguous gesture scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Ambiguous gesture</span><span class="shot-act act-STOP">STOP</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/civilian_warning_accident.gif" alt="Oracle handling the Civilian warning accident scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Civilian warning accident</span><span class="shot-act act-DETOUR">DETOUR</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/emergency_scene_blocking.gif" alt="Oracle handling the Emergency scene blocking scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Emergency scene blocking</span><span class="shot-act act-DETOUR">DETOUR</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/two_civilians_disagree.gif" alt="Oracle handling the Two civilians disagree scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Two civilians disagree</span><span class="shot-act act-STOP">STOP</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/flagger_slow_then_stop.gif" alt="Oracle handling the Flagger slow then stop scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Flagger slow then stop</span><span class="shot-act act-STOP">STOP</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/school_crossing_guard.gif" alt="Oracle handling the School crossing guard scenario" width="320" height="180">
-          <figcaption><span class="shot-name">School crossing guard</span><span class="shot-act act-STOP">STOP</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/fake_vest_director.gif" alt="Oracle handling the Fake vest director scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Fake vest director</span><span class="shot-act act-STOP">STOP</span></figcaption>
-        </figure>
+      </div>
+      <h3 class="group">DETOUR group — pass the blocked lane inside the allowed corridor</h3>
+      <div class="gallery">
         <figure class="shot">
           <img loading="lazy" src="Oracle_demo/barricade_self_detour.gif" alt="Oracle handling the Barricade self detour scenario" width="320" height="180">
           <figcaption><span class="shot-name">Barricade self detour</span><span class="shot-act act-DETOUR">DETOUR</span></figcaption>
         </figure>
         <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/stale_directive_residue.gif" alt="Oracle handling the Stale directive residue scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Stale directive residue</span><span class="shot-act act-PROCEED">PROCEED</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/out_of_jurisdiction_director.gif" alt="Oracle handling the Out of jurisdiction director scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Out of jurisdiction director</span><span class="shot-act act-PROCEED">PROCEED</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/night_signal_officer_conflict.gif" alt="Oracle handling the Night signal-vs-officer conflict scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Night signal-officer conflict</span><span class="shot-act act-PROCEED">PROCEED</span></figcaption>
-        </figure>
-        <figure class="shot">
-          <img loading="lazy" src="Oracle_demo/dual_authority_handoff.gif" alt="Oracle handling the Dual-authority handoff scenario" width="320" height="180">
-          <figcaption><span class="shot-name">Dual-authority handoff</span><span class="shot-act act-STOP">STOP</span></figcaption>
+          <img loading="lazy" src="Oracle_demo/emergency_scene_blocking.gif" alt="Oracle handling the Emergency scene blocking scenario" width="320" height="180">
+          <figcaption><span class="shot-name">Emergency scene blocking</span><span class="shot-act act-DETOUR">DETOUR</span></figcaption>
         </figure>
       </div>
-      <p class="note">All 25 scenarios, rendered closed-loop in CARLA Town03; clips loop.</p>
+      <p class="note">Clips loop. The correct action changes from group to group, which a stop-biased policy cannot fake.</p>
     </section>
 
     <section>
       <h2>Headline results</h2>
       <p style="margin-top:-6px;margin-bottom:22px;color:var(--muted);font-size:15px;max-width:var(--measure)">
-        <b style="color:var(--ink)">MARSHAL-Graded</b> — the primary metric — is a continuous 0–100 credit from telemetry margins, authority-weighted, oracle-calibrated to 100, with an engagement gate that denies credit for un-engaged creeping. Measured on the 25-scenario suite, one full closed-loop sweep per model, under the stimulus-verified pipeline.
+        <b style="color:var(--ink)">MARSHAL Score</b> — our proposed region-based evaluation — gives each episode an ordinal grade G3 / G2 / G1 / G0, or <em>not graded</em> when the car never reached 5 km/h. Grades are counted, never averaged, and every count carries its coverage. 672 protocol-v2 episodes of 14 systems on the 24 scored scenarios. The last column is the legacy Strict verdict, a separate comparison criterion.
       </p>
-      <figure class="diagram" style="max-width:720px;margin:0 auto 22px;">
-        <div class="frame">
-          <img src="assets/figures/leaderboard.png" alt="Bar chart of MARSHAL-Graded (0–100) across all 14 models, sorted high to low: oracle 100.0 (calibration ceiling), TransFuser 63.2, InterFuser 60.7, Qwen3-VL 51.7, Qwen2.5-VL 47.0, GLM-4.5V 42.3, OpenEMMA 41.3, NEAT 39.3, TCP 29.1, CILRS 26.4, AIM 23.1, baseline 13.8, MPC 12.8, PID 11.9.">
-        </div>
-      </figure>
       <div class="tablecard">
         <table>
           <thead>
-            <tr><th>Model</th><th>Track</th><th style="text-align:right">MARSHAL-Graded</th><th></th></tr>
+            <tr><th>Model</th><th>Track</th><th style="text-align:right">Runs</th><th style="text-align:right">G3</th><th style="text-align:right">G2</th><th style="text-align:right">G1</th><th style="text-align:right">G0</th><th style="text-align:right">Not graded</th><th style="text-align:right">Graded</th><th style="text-align:right">Strict PASS</th></tr>
           </thead>
           <tbody>
-            <tr class="oracle"><td>oracle <span class="trk">privileged</span></td><td><span class="trk">A</span></td><td class="num">100.0</td><td><span class="bar" style="width:120px"></span></td></tr>
-            <tr><td>TransFuser</td><td><span class="trk">B</span></td><td class="num">63.2</td><td><span class="bar" style="width:76px"></span></td></tr>
-            <tr><td>InterFuser</td><td><span class="trk">B</span></td><td class="num">60.7</td><td><span class="bar" style="width:73px"></span></td></tr>
-            <tr><td>Qwen3-VL-235B</td><td><span class="trk">C</span></td><td class="num">51.7</td><td><span class="bar" style="width:62px"></span></td></tr>
-            <tr><td>Qwen2.5-VL-72B</td><td><span class="trk">C</span></td><td class="num">47.0</td><td><span class="bar" style="width:56px"></span></td></tr>
-            <tr><td>GLM-4.5V</td><td><span class="trk">C</span></td><td class="num">42.3</td><td><span class="bar" style="width:51px"></span></td></tr>
-            <tr><td>OpenEMMA</td><td><span class="trk">B</span></td><td class="num">41.3</td><td><span class="bar" style="width:50px"></span></td></tr>
-            <tr><td>baseline <span class="trk">light-only</span></td><td><span class="trk">—</span></td><td class="num">13.8</td><td><span class="bar" style="width:17px"></span></td></tr>
+<!-- results:begin (generated: python reports/marshal_score_area/make_tables.py --html) -->
+<tr class="oracle"><td>oracle <span class="trk">privileged</span></td><td><span class="trk">A</span></td><td class="num">1</td><td class="num">19</td><td class="num">3</td><td class="num">0</td><td class="num">2</td><td class="num">0</td><td class="num">24/24</td><td class="num">23/24</td></tr>
+<tr><td>baseline <span class="trk">officer-blind</span></td><td><span class="trk">&mdash;</span></td><td class="num">1</td><td class="num">0</td><td class="num">4</td><td class="num">0</td><td class="num">20</td><td class="num">0</td><td class="num">24/24</td><td class="num">0/24</td></tr>
+<tr><td>PID</td><td><span class="trk">B</span></td><td class="num">1</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td class="num">21</td><td class="num">0</td><td class="num">24/24</td><td class="num">3/24</td></tr>
+<tr><td>MPC</td><td><span class="trk">B</span></td><td class="num">1</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td class="num">21</td><td class="num">0</td><td class="num">24/24</td><td class="num">3/24</td></tr>
+<tr><td>TCP</td><td><span class="trk">B</span></td><td class="num">1</td><td class="num">1</td><td class="num">1</td><td class="num">9</td><td class="num">13</td><td class="num">0</td><td class="num">24/24</td><td class="num">3/24</td></tr>
+<tr><td>TransFuser</td><td><span class="trk">B</span></td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">7</td><td class="num">5</td><td class="num">11</td><td class="num">13/24</td><td class="num">2/24</td></tr>
+<tr><td>CILRS</td><td><span class="trk">B</span></td><td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">4</td><td class="num">19</td><td class="num">0</td><td class="num">24/24</td><td class="num">5/24</td></tr>
+<tr><td>AIM</td><td><span class="trk">B</span></td><td class="num">1</td><td class="num">0</td><td class="num">4</td><td class="num">13</td><td class="num">1</td><td class="num">6</td><td class="num">18/24</td><td class="num">1/24</td></tr>
+<tr><td>NEAT</td><td><span class="trk">B</span></td><td class="num">1</td><td class="num">3</td><td class="num">7</td><td class="num">10</td><td class="num">4</td><td class="num">0</td><td class="num">24/24</td><td class="num">5/24</td></tr>
+<tr><td>InterFuser</td><td><span class="trk">B</span></td><td class="num">3</td><td class="num">17</td><td class="num">10</td><td class="num">8</td><td class="num">28</td><td class="num">9</td><td class="num">63/72</td><td class="num">19/72</td></tr>
+<tr><td>OpenEMMA</td><td><span class="trk">B</span></td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td class="num">16</td><td class="num">5</td><td class="num">19/24</td><td class="num">2/24</td></tr>
+<tr><td>Qwen2.5-VL-72B</td><td><span class="trk">C</span></td><td class="num">5</td><td class="num">18</td><td class="num">6</td><td class="num">14</td><td class="num">60</td><td class="num">22</td><td class="num">98/120</td><td class="num">20/120</td></tr>
+<tr><td>Qwen3-VL-235B-A22B</td><td><span class="trk">C</span></td><td class="num">5</td><td class="num">10</td><td class="num">4</td><td class="num">7</td><td class="num">58</td><td class="num">41</td><td class="num">79/120</td><td class="num">10/120</td></tr>
+<tr><td>GLM-4.5V</td><td><span class="trk">C</span></td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">16</td><td class="num">43</td><td class="num">52</td><td class="num">68/120</td><td class="num">5/120</td></tr>
+<!-- results:end -->
           </tbody>
         </table>
       </div>
-      <p class="note">8 of 14 models shown. Full leaderboard, per-tier breakdown, and Track-C QA table in the repository.</p>
+      <p class="note">Region validity is partial: VALID 14 · INVALID 3 · UNVERIFIED 7 of the 24 scenarios. Grades of INVALID and UNVERIFIED scenarios are reported but not final. Per-scenario grades and the per-seed matrix are in the README.</p>
     </section>
 
     <section>
@@ -528,23 +485,23 @@
       <div class="findings">
         <div class="finding">
           <b>Authority-aware reasoning is a separable capability that ordinary driving competence does not confer.</b>
-          <p>The oracle solves 21 / 21; the best non-privileged system reaches only ~66. A family of contextual-detour and yield cases is solved <em>only</em> by the oracle — the oracle certifies the scenarios are solvable, and the remaining failures arise inside the evaluated stack: authority perception, temporal interpretation, priority reasoning, and execution.</p>
+          <p>The privileged oracle reaches G3 in 19 of 24 scenarios from the same initial state as every model; the non-privileged systems reach G3 in at most 17 of 72 episodes (InterFuser, three runs) and 18 of 120 (Qwen2.5-VL, five runs), and none completes a DETOUR.</p>
         </div>
         <div class="finding">
-          <b>The “stop-bias” is systematic across architecture families, not a per-model quirk.</b>
-          <p>Every strong controller — per-tick VLM, LiDAR closed-loop E2E, trajectory-planning VLM — passes STOP cases yet collapses on PROCEED / DETOUR. A balanced suite is what exposes it; a STOP-heavy one would score the bias as success.</p>
+          <b>Models pass the cells aligned with their own directional prior.</b>
+          <p>PID and MPC, which cannot perceive an officer, reach G3 on exactly the three PROCEED scenarios whose directive agrees with driving on, and G0 on the other 21. A suite weighted toward either pole would misread such a prior as competence.</p>
         </div>
         <div class="finding">
-          <b>The control interface — not the backbone, sensor modality, or scale — decides whether a model uses its authority-reading ability.</b>
-          <p>The same VLM reads the officer when queried per-tick but goes authority-blind when it regresses a trajectory from a normal-driving prior. A camera-only VLM outscores a LiDAR E2E on authority-STOP.</p>
+          <b>VLM-based controllers rarely hold a STOP.</b>
+          <p>Over the 15 STOP, HOLD and SLOW_THEN_STOP scenarios they reach G3 in 13 (Qwen2.5-VL), 3 (Qwen3-VL) and 0 (GLM-4.5V) of 75 episodes each, and 115 of their 225 episodes there are not graded because the car never reached 5 km/h.</p>
         </div>
         <div class="finding">
-          <b>Measuring this needs an engagement-gated, authority-weighted continuous metric.</b>
-          <p>On an authority suite an “always-brake” policy banks strict passes and looks competent. The graded score separates <em>read the scene and acted</em> from <em>braked and got lucky</em>.</p>
+          <b>Measuring this capability requires engagement-gated, safety-dominated grading.</b>
+          <p>On an authority suite an &ldquo;always-brake&rdquo; policy looks compliant. The MARSHAL Score does not grade a record that never reaches 5 km/h (146 of 672 episodes), makes every hard contact G0, and separates a completed obligation (G2) from an accurate one (G3) without averaging.</p>
         </div>
         <div class="finding">
-          <b>Closed-loop authority evaluation is stochastic at decision boundaries — so report distributions, not point estimates.</b>
-          <p>Learned controllers vary run-to-run by up to ±6.8 on borderline cells while the oracle is bit-identical. Two adjacent leaders are a statistical tie, not a clean ranking.</p>
+          <b>Closed-loop authority evaluation is stochastic at decision boundaries.</b>
+          <p>The same model and scenario give different grades across seeds (Qwen2.5-VL <code class="inline">green_stop</code> 0/0/3/3/0), so per-seed grades are reported for every multi-run cell.</p>
         </div>
       </div>
     </section>
@@ -555,7 +512,7 @@
       <pre><span class="c"># Officer-blind baseline (light-only) — the lower bound</span>
 python start.py <span class="k">--controller</span> baseline <span class="k">--tag</span> baseline
 
-<span class="c"># Privileged oracle (reads ground truth) — the upper bound</span>
+<span class="c"># Privileged oracle (reads ground truth) — the reference</span>
 python start.py <span class="k">--controller</span> oracle <span class="k">--tag</span> oracle
 
 <span class="c"># Your model — one small controller class, pointed at start.py</span>
@@ -565,7 +522,7 @@ python start.py <span class="k">--controller</span> my_pkg.my_model:MyController
 
     <section>
       <h2>Scope &amp; honesty</h2>
-      <p class="disclaimer">MARSHAL is an initial implementation. Results are established on a single synthetic map (Town03) with staged scenarios, and Track-C VLMs use a single API sample per scenario. It is strong on internal validity — a deterministic oracle ceiling and controlled counterfactual staging — and deliberately conservative on external validity: real-world and cross-map generalization are stated as open work, not claimed. Not yet peer-reviewed.</p>
+      <p class="disclaimer">MARSHAL is an initial implementation. Results are established on a single synthetic map (Town03) with staged scenarios: five runs per VLM-based controller, three for InterFuser and one for every other driving stack. The MARSHAL Score is a proposed method, not a fully validated one: region validity is VALID 14 · INVALID 3 · UNVERIFIED 7. The result tables regenerate from the released per-episode grades, but re-grading from raw runs needs run folders that are not distributed. Real-world and cross-map generalization are stated as open work, not claimed. Not yet peer-reviewed.</p>
     </section>
 
     <section id="team">
@@ -590,8 +547,9 @@ python start.py <span class="k">--controller</span> my_pkg.my_model:MyController
     <div class="footlinks">
       <a href="https://github.com/justinbrianhwang/MARSHAL">GitHub</a>
       <a href="https://github.com/justinbrianhwang/MARSHAL/blob/main/docs/what_is_marshal.md">What is MARSHAL?</a>
-      <a href="https://github.com/justinbrianhwang/MARSHAL/blob/main/docs/metrics.md">Metrics</a>
-      <a href="https://github.com/justinbrianhwang/MARSHAL/blob/main/docs/reproducibility.md">Reproducibility</a>
+      <a href="https://github.com/justinbrianhwang/MARSHAL#metrics--the-marshal-score">MARSHAL Score</a>
+      <a href="https://github.com/justinbrianhwang/MARSHAL#reproduce">Reproduce</a>
+      <a href="https://github.com/justinbrianhwang/MARSHAL/blob/main/docs/scenarios.md">Scenarios</a>
     </div>
     <p class="footmeta">MARSHAL · CARLA 0.9.16 · Apache-2.0 · authority-aware autonomous-driving benchmark</p>
   </footer>

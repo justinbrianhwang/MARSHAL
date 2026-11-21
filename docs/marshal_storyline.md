@@ -1,5 +1,8 @@
 # MARSHAL Storyline — the one narrative for paper, README, and slides
 
+> **Legacy score.** This page documents the legacy MARSHAL-Graded and Strict criteria. The README result tables
+> report the proposed MARSHAL Score (README, *Metrics & the MARSHAL Score*); Strict is reported separately.
+
 **Purpose.** Keep every surface (paper Introduction, Related Work, Method,
 Evaluation; the README; the slide deck) telling the **same story with the same
 message**. When wording drifts across these, reviewers and the advisor lose the
