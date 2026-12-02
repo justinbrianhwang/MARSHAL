@@ -126,3 +126,20 @@ The reviewer was given the pre-fix package and the pre-fix script copies, and wa
 | 5 | A foreign row passes after three anchor fields are rewritten | **Fixed for that attack** with three further anchors (camera timestamp, wall clock, position step), covered by T32. Rewriting *all* anchored fields remains undetectable from the logs alone; this is the documented limit | PA18 |
 
 **Not reached:** item 6 (N4, N5 and the exit codes).
+
+## Delivery and repository review, round 1 (2026-12-03)
+
+An independent reviewer inspected the delivery folder from its entry page and the repository branch, and ran: an own check of `HANDOFF_MANIFEST.csv` (6,700 rows, all match), a fresh clone with `setup_sibling_layout.py` (0 problems), the freeze check (39/39), the validator tests (46/46), the checked-runner tests (9/9), the controller tests (2/2), and the repository synchronisation check.
+
+| # | severity | finding | disposition |
+|---|---|---|---|
+| 1 | major | The entry page names a repository synchronisation report that was not yet in the folder | **Fixed.** The report is written from the pushed commit (`05_Verification/REPOSITORY_SYNC_REPORT.md`). |
+| 2 | major | The synchronisation check could pass when files were missing: one-sided files never affected its exit status | **Fixed.** A file the branch adds or changes must be in the package or carry a recorded exclusion reason; package code outside the repository must lie under a declared, reasoned prefix; anything else fails. The stricter check found 9 recogniser configs missing from the repository; they were added. A removed common file now makes the check fail (tested). |
+| 3 | major | `VERSION_MANIFEST.md` and `SHA256SUMS.txt` were not yet in the folder | **Fixed.** Both are written after the push, with the final commit. |
+| 4 | minor | Machine-specific absolute paths in the repository | **Partly fixed.** Examples and guides use placeholders. Frozen configs, frozen records and development scripts keep the original paths as provenance, so that their hashes hold (`REPRODUCE.md` §0). |
+| 5 | major | Path C was called a full replication although the hosted model revision is not pinned | **Fixed.** Path C is now a best-effort rerun, with the reason at its heading. |
+| 6 | major | "Camera-only module" omitted the map and ego-state inputs | **Fixed.** The summaries now say: camera-based directive recogniser plus a map- and ego-state-based control wrapper; the stopping boundary comes from the map. |
+| 7 | minor | 45 relative links in the packaged documents point to files that are not in the package (demo gallery, figures, benchmark reports) | **Documented.** The entry page says these links resolve in the repository. |
+| 8 | major | The pose list installed two OpenCV distributions at different versions | **Fixed.** Only `opencv-contrib-python` 4.11.0.86 (the build the experiments imported) is kept. A new environment installs with pip's normal resolver, `pip check` is clean, and the pose estimator runs (`VERIFICATION_LOG.md` PA7). |
+
+**Claims reviewed and not disputed:** Contribution 1's GREEN STOP rule is a proposal; Contribution 2's independent decision-method contribution is not established; the frozen implementation is byte-identical between the repository, the package and the freeze list; the post-audit code is separated from it.
