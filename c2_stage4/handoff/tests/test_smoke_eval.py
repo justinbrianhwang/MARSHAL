@@ -122,6 +122,8 @@ def t17b(root):
     edit_tick(root, D_ABS, 50, lambda r: r["directive"].update(constraint="SLOW"))
 
 
+# a second real episode for the transplant tests; taken from the same e4/ folder as --fixture (set in main), so the
+# tests run from any copy that has the recorded logs (they are not in Git)
 REP_STOP_301 = WS / "c2_stage4" / "e4" / "rep" / "D4" / "s4_observed_pid_gs_stop_C_s301"
 
 
@@ -331,12 +333,15 @@ TESTS = [
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--fixture", default=str(WS / "c2_stage4" / "e4" / "handoff_smoke_904"))
+    ap.add_argument("--fixture", default=str(WS / "c2_stage4" / "e4" / "handoff_smoke_904"),
+                    help="the seed-904 smoke episodes; the replication logs are read from <fixture>/../rep")
     ap.add_argument("--report", default="")
     ap.add_argument("--legacy", default="", help="run the corruptions against an earlier smoke_eval.py (old CLI) "
                     "to record which of them it accepted; expectations are not checked")
     a = ap.parse_args()
     fixture = Path(a.fixture)
+    global REP_STOP_301
+    REP_STOP_301 = fixture.parent / "rep" / "D4" / "s4_observed_pid_gs_stop_C_s301"
     base = Path(tempfile.mkdtemp(prefix="smoke_eval_tests_"))
     clean = base / "clean"
     for arm in ("A", "D4"):
