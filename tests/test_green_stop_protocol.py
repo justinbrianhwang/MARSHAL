@@ -110,6 +110,19 @@ def test_candidate_refuses_non_stop_gesture():
         G.apply_protocol(cfg, env={G.ENV_KEY: "approach_c1"})
 
 
+def test_approach_c2_allows_matched_proceed_gesture_control():
+    cfg = staged()
+    cfg["officer"]["gesture"] = "PROCEED"
+    applied = G.apply_protocol(
+        cfg,
+        env={G.ENV_KEY: "approach_c2", "MARSHAL_OFFICER_CONDITION": "proceed"},
+    )
+
+    assert cfg["officer"]["gesture"] == "PROCEED"
+    assert cfg["officer"]["onset_trigger"]["threshold_m"] == 33.0
+    assert applied["officer"]["gesture"] == "PROCEED"
+
+
 def test_candidate_refuses_foreign_spawn():
     cfg = staged()
     cfg["ego"]["spawn_transform"]["y"] += 5.0

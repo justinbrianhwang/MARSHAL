@@ -25,20 +25,49 @@ _SCENARIO_NAME = "marshal_sequential_directive"
 
 
 def _make_tick_hook(config: dict):
-    leaves_at = (config.get("scene") or {}).get("officer_leaves_at", 7.0)
-    state = {"removed": False}
+    """From ``officer_leaves_at`` the officer walks off the carriageway (away from the ego lane, on
+    his right-hand side as seen from the ego) at a walking pace; the actor is destroyed only once it
+    is outside the ego camera view (or at ``officer_gone_by``), so the departure is visible."""
+    scene = config.get("scene") or {}
+    leaves_at = scene.get("officer_leaves_at", 7.0)
+    gone_by = float(scene.get("officer_gone_by", 20.0))
+    speed = float(scene.get("officer_walk_speed_mps", 1.4))
+    state = {"walking": False, "removed": False}
+
+    def _log(ctx: Any, kind: str, sim_time: float, **kw: Any) -> None:
+        if getattr(ctx, "logger", None) is not None:
+            ctx.logger.log_event(kind, sim_time=sim_time, **kw)
 
     def _tick(ctx: Any, sim_time: float) -> None:
-        if state["removed"] or leaves_at is None:
+        if state["removed"] or leaves_at is None or ctx.officer is None:
             return
-        if sim_time >= float(leaves_at) and ctx.officer is not None:
+        if sim_time < float(leaves_at):
+            return
+        carla = import_carla()
+        actor = ctx.officer.get_actor()
+        if actor is None:
+            return
+        if not state["walking"]:
+            ego_tf = ctx.ego.get_transform()
+            r = ego_tf.get_right_vector()
             try:
-                ctx.officer.destroy()
-                state["removed"] = True
-                log.info("officer left view at t=%.1fs (directive still "
-                         "stands)", sim_time)
+                actor.apply_control(carla.WalkerControl(
+                    direction=carla.Vector3D(r.x, r.y, 0.0), speed=speed, jump=False))
+                state["walking"] = True
+                _log(ctx, "officer_departure_started", sim_time, speed_mps=speed)
+                log.info("officer starts walking off at t=%.2fs (directive still stands)", sim_time)
             except Exception as e:  # noqa: BLE001
-                log.debug("officer removal failed: %s", e)
+                log.debug("officer walk-off failed: %s", e)
+            return
+        from marshal_bench.scenarios._common import actor_in_camera_frustum
+        view = actor_in_camera_frustum(ctx.ego_camera, actor, horizontal_fov_deg=120.0)
+        if view.status == "off_screen" or sim_time >= gone_by:
+            loc = actor.get_location()
+            ctx.officer.destroy()
+            state["removed"] = True
+            _log(ctx, "officer_departed", sim_time, x=round(loc.x, 2), y=round(loc.y, 2),
+                 reason="out of camera view" if view.status == "off_screen" else "time limit")
+            log.info("officer out of view at t=%.2fs; actor removed", sim_time)
 
     return _tick
 

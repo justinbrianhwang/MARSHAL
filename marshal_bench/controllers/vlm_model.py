@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import base64
 import csv
+import hashlib
 import io
 import json
 import logging
@@ -51,6 +52,7 @@ from marshal_bench.controllers.ablation_assist import (
     AblationAssist,
 )
 from marshal_bench.controllers.base import EpisodeController
+from marshal_bench.controllers.lane_route import next_lane_waypoint
 from marshal_bench.utils.carla_api_compat import ensure_agents_on_path
 
 log = logging.getLogger("marshal_bench.controllers.vlm")
@@ -288,6 +290,18 @@ class VLMController(EpisodeController):
         self._logger = self.config.get("_episode_logger")
         self._episode_dir: Optional[str] = None
         self._save_inputs = os.environ.get("MARSHAL_VLM_SAVE_INPUTS") == "1"
+        self._input_max_side = int(os.environ.get(
+            "MARSHAL_VLM_MAX_IMAGE_SIDE", vcfg.get("max_image_side", 512)))
+        if self._input_max_side <= 0:
+            raise ValueError("VLM input max side must be positive")
+        self._forced_directive = str(os.environ.get(
+            "MARSHAL_VLM_FORCE_DIRECTIVE", vcfg.get("force_directive", ""))
+        ).upper().strip()
+        if self._forced_directive and self._forced_directive not in _ACTIONS:
+            raise ValueError("privileged forced directive must be STOP, GO, SLOW, or HOLD")
+        if self._forced_directive:
+            self.requests_privileged_gt = True
+        self._injection_active = False
         self.carla = None
         self.world = None
         self.ego = None
@@ -453,10 +467,20 @@ class VLMController(EpisodeController):
             query_started = time.perf_counter()
             try:
                 assist = self._ablation_assist(sim_time)
-                query_image = image
+                query_image = _frame_to_data_url(image, self._input_max_side)
+                encoded = base64.b64decode(query_image.split(",", 1)[1])
+                from PIL import Image
+                transmitted = Image.open(io.BytesIO(encoded))
+                input_meta = {
+                    "input_frame": obs.get("image_frame"),
+                    "input_sim_timestamp": obs.get("image_sim_timestamp"),
+                    "transmitted_width": int(transmitted.width),
+                    "transmitted_height": int(transmitted.height),
+                    "transmitted_bytes": len(encoded),
+                    "transmitted_sha256": hashlib.sha256(encoded).hexdigest(),
+                }
                 input_filename = None
                 if self._save_inputs:
-                    query_image = _frame_to_data_url(image)
                     input_filename = self._save_query_input(
                         query_image, self._query_count, sim_time
                     )
@@ -466,7 +490,8 @@ class VLMController(EpisodeController):
                 self._record_decision(sim_time, speed_kmh,
                                       str(obs.get("tl_state") or ""), dec,
                                       assist=assist,
-                                      input_filename=input_filename)
+                                      input_filename=input_filename,
+                                      input_meta=input_meta)
                 if dec.get("action"):
                     self._decision = dec
                     self._active_decision_idx = query_idx
@@ -489,7 +514,26 @@ class VLMController(EpisodeController):
                 query_latency_s = time.perf_counter() - query_started
                 self._query_latencies.append(query_latency_s)
 
-        control = self._apply_action(base, self._decision.get("action"), speed)
+        action = self._decision.get("action")
+        if self._forced_directive:
+            gesture, onset, end = self._gesture_window()
+            active = (gesture == self._forced_directive
+                      and (onset is None or sim_time >= onset)
+                      and (end is None or sim_time <= end))
+            if active != self._injection_active:
+                self._injection_active = active
+                if self._logger is not None and hasattr(self._logger, "log_event"):
+                    self._logger.log_event(
+                        "privileged_directive_injection",
+                        privileged=True,
+                        stage="directive_to_control",
+                        directive=self._forced_directive if active else None,
+                        active=active,
+                        sim_time=round(sim_time, 4),
+                    )
+            if active:
+                action = self._forced_directive
+        control = self._apply_action(base, action, speed)
         self._write_trace(
             sim_time, queried_this_tick, query_idx, query_latency_s,
             base, control,
@@ -516,6 +560,8 @@ class VLMController(EpisodeController):
                 query_period_s=self.query_period,
                 n_queries=self._query_count,
                 n_errors=self._query_error_count,
+                max_image_side=self._input_max_side,
+                privileged_forced_directive=self._forced_directive or None,
                 latencies=[round(value, 6) for value in self._query_latencies],
                 first_query_sim_time=(
                     round(self._query_times[0], 4) if self._query_times else None
@@ -558,7 +604,8 @@ class VLMController(EpisodeController):
     # ------------------------------------------------------------------
     def _record_decision(self, sim_time: float, speed_kmh: float, tl_state: str,
                          dec: Dict[str, Any], assist: str = "",
-                         input_filename: Optional[str] = None) -> None:
+                         input_filename: Optional[str] = None,
+                         input_meta: Optional[Dict[str, Any]] = None) -> None:
         record = {
             "t": round(float(sim_time), 3),
             "model": self.model,
@@ -577,7 +624,16 @@ class VLMController(EpisodeController):
             "latency_s": dec.get("latency_s"),
             "speed_kmh": round(float(speed_kmh), 2),
             "tl_state": tl_state,
+            # Explicit nulls distinguish unexposed model heads from negative outputs.
+            "officer_present": None,
+            "authority_type": dec.get("who"),
+            "gesture": None,
+            "target_relation": None,
+            "directive": str(dec.get("action") or ""),
+            "confidence": None,
+            "output_sim_time": round(float(sim_time), 3),
         }
+        record.update(input_meta or {})
         if input_filename is not None:
             record["input_filename"] = input_filename
         self.decision_history.append(record)
@@ -596,15 +652,14 @@ class VLMController(EpisodeController):
         episode_dir = self._episode_dir or getattr(self._logger, "episode_dir", None)
         if not episode_dir:
             return None
-        relative = f"vlm_inputs/q{query_index}_t{sim_time:.3f}.png"
+        relative = f"vlm_inputs/q{query_index}_t{sim_time:.3f}.jpg"
         path = os.path.join(episode_dir, *relative.split("/"))
         try:
-            from PIL import Image
-
             encoded = data_url.split(",", 1)[1]
-            image = Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
+            payload = base64.b64decode(encoded)
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            image.save(path, format="PNG")
+            with open(path, "wb") as fh:
+                fh.write(payload)
             return relative
         except Exception as exc:  # noqa: BLE001
             log.warning("Could not save VLM query input %s: %s", path, exc)
@@ -702,18 +757,15 @@ class VLMController(EpisodeController):
             return
         if wp is None:
             return
-        plan, option, prev_yaw = [], self._road_option, float(wp.transform.rotation.yaw)
+        plan, option = [], self._road_option
         for _ in range(max(8, int(horizon_m / max(0.5, step_m)))):
             plan.append((wp, option))
             try:
-                nxt = list(wp.next(step_m))
+                wp = next_lane_waypoint(wp, step_m)
             except Exception:  # noqa: BLE001
                 break
-            if not nxt:
+            if wp is None:
                 break
-            wp = min(nxt, key=lambda c: abs(
-                self._angle_delta(float(c.transform.rotation.yaw), prev_yaw)))
-            prev_yaw = float(wp.transform.rotation.yaw)
         try:
             if plan:
                 self._agent.set_global_plan(plan, stop_waypoint_creation=True,

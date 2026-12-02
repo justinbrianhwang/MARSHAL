@@ -53,7 +53,7 @@ def test_tcp_no_postprocess_flag_parses():
     assert e2e_sweep._parse_args(["--tcp-no-postprocess"]).tcp_no_postprocess is True
 
 
-def test_saved_vlm_png_matches_exact_transmitted_jpeg(tmp_path, monkeypatch):
+def test_saved_vlm_input_is_exact_transmitted_jpeg(tmp_path, monkeypatch):
     monkeypatch.setenv("MARSHAL_VLM_SAVE_INPUTS", "1")
     controller = VLMController({"vlm": {"backend": "mock"}})
     controller.set_episode_dir(str(tmp_path))
@@ -62,10 +62,21 @@ def test_saved_vlm_png_matches_exact_transmitted_jpeg(tmp_path, monkeypatch):
 
     filename = controller._save_query_input(data_url, 2, 1.25)
 
-    assert filename == "vlm_inputs/q2_t1.250.png"
+    assert filename == "vlm_inputs/q2_t1.250.jpg"
     transmitted = Image.open(
         io.BytesIO(base64.b64decode(data_url.split(",", 1)[1]))
     ).convert("RGB")
     saved = Image.open(tmp_path / filename).convert("RGB")
     assert np.array_equal(np.asarray(saved), np.asarray(transmitted))
+    assert (tmp_path / filename).read_bytes() == base64.b64decode(
+        data_url.split(",", 1)[1]
+    )
     assert _frame_to_data_url(data_url) == data_url
+
+
+def test_forced_directive_is_explicitly_privileged(monkeypatch):
+    monkeypatch.setenv("MARSHAL_VLM_FORCE_DIRECTIVE", "STOP")
+    controller = VLMController({"vlm": {"backend": "mock"}})
+
+    assert controller.requests_privileged_gt is True
+    assert controller._forced_directive == "STOP"

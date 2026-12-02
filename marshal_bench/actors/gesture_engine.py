@@ -157,6 +157,29 @@ def _make_rotation(carla: Any, pitch: float = 0.0, yaw: float = 0.0, roll: float
 
 
 # ---------------------------------------------------------------------------
+# Contribution-2 corrected pose set ("c2v1"), selected with MARSHAL_C2_GESTURE_SET=c2v1. The default
+# ("legacy") keeps the original poses unchanged. Deltas were solved by numerical IK in CARLA
+# (c2/rendering/design_pose.py, targets relative to the right shoulder in the officer body frame):
+#   STOP      raised open palm toward the driver: elbow out at shoulder height, forearm vertical,
+#             palm normal toward the ego, fingers up.
+#   PROCEED   "come through" sweep at shoulder height: arm straight out toward the ego lane (A), via M,
+#             to the forearm across the chest toward the officer's left (C) and back; 1.6 s cycle. The hand
+#             never rises above the shoulder, so no phase resembles the raised-palm STOP. (An over-the-head
+#             variant, C2V1_PROCEED_B, was rejected after the close-up check: its raised arm resembles STOP.)
+# ---------------------------------------------------------------------------
+C2V1_STOP = {'r_upper_arm': (-7.38, 70.28, -84.58), 'r_forearm': (-42.84, 93.65, 65.27), 'r_hand': (-9.74, -122.93, -113.39)}
+C2V1_PROCEED_A = {'r_upper_arm': (-5.0, 69.37, -64.82), 'r_forearm': (17.68, 10.08, -55.19), 'r_hand': (4.64, -13.8, -16.74)}
+C2V1_PROCEED_B = {'r_upper_arm': (-5.3, 137.04, -71.37), 'r_forearm': (-14.9, 50.18, -33.05), 'r_hand': (-19.13, 4.17, 7.76)}
+C2V1_PROCEED_M = {'r_upper_arm': (-33.43, 62.55, 52.58), 'r_forearm': (13.08, 69.15, 47.74), 'r_hand': (17.98, -117.2, -108.22)}
+C2V1_PROCEED_C = {'r_upper_arm': (-62.29, 40.64, 28.59), 'r_forearm': (-39.31, 109.87, 29.97), 'r_hand': (-3.98, -89.36, -53.19)}
+
+
+def gesture_set() -> str:
+    import os
+    return (os.environ.get("MARSHAL_C2_GESTURE_SET") or "legacy").strip().lower()
+
+
+# ---------------------------------------------------------------------------
 # Gesture engine
 # ---------------------------------------------------------------------------
 class GestureEngine:
@@ -330,6 +353,16 @@ class GestureEngine:
         # at this layer; apply_gesture is what actually constructs carla.Transform.
         if gesture_id is GestureID.IDLE:
             return []
+
+        if gesture_set() == "c2v1":
+            if gesture_id is GestureID.STOP:
+                return [PoseKeyframe(t=0.0, bones=dict(C2V1_STOP))]
+            if gesture_id is GestureID.PROCEED:
+                return [PoseKeyframe(t=0.0, bones=dict(C2V1_PROCEED_A)),
+                        PoseKeyframe(t=0.25, bones=dict(C2V1_PROCEED_M)),
+                        PoseKeyframe(t=0.5, bones=dict(C2V1_PROCEED_C)),
+                        PoseKeyframe(t=0.75, bones=dict(C2V1_PROCEED_M)),
+                        PoseKeyframe(t=1.0, bones=dict(C2V1_PROCEED_A))]
 
         if gesture_id is GestureID.STOP:
             return [

@@ -74,7 +74,11 @@ def apply_protocol(config: dict, env: Optional[dict] = None) -> Dict[str, Any]:
     if bad_env:
         raise GreenStopProtocolError(f"{name}: environment overrides conflict with the protocol: {bad_env}")
     cond = (env.get("MARSHAL_OFFICER_CONDITION") or "").strip().lower()
-    if cond not in ("", "absent"):  # the candidate is a STOP by an authorized officer, or its officer-absent pair
+    # DIAGNOSTIC (police-position experiment): civilian_stop (same staging, no authority) is admitted as a control.
+    allowed_conditions = ("", "absent", "civilian_stop")
+    if name == "approach_c2":
+        allowed_conditions += ("proceed",)
+    if cond not in allowed_conditions:  # frozen STOP protocol or the c2 gesture control
         raise GreenStopProtocolError(f"{name}: MARSHAL_OFFICER_CONDITION={cond!r} changes the instruction or the authority; "
                                      f"only the officer-absent control is defined for this protocol")
     sp, trig, timing, off = proto["spawn"], proto["signal_trigger"], proto["timing"], proto["officer"]
@@ -104,15 +108,30 @@ def apply_protocol(config: dict, env: Optional[dict] = None) -> Dict[str, Any]:
         if officer.get("duration") is not None and abs(float(officer["duration"]) - float(trig["duration_s"])) > 1e-9:
             raise GreenStopProtocolError(f"{name}: officer duration {officer['duration']} != {trig['duration_s']}")
         gesture = str(officer.get("gesture") or "").upper()
-        if gesture and gesture != str(trig["gesture"]).upper():
+        gesture_control = name == "approach_c2" and cond == "proceed" and gesture == "PROCEED"
+        if gesture and gesture != str(trig["gesture"]).upper() and not gesture_control:
             raise GreenStopProtocolError(f"{name}: officer gesture {officer.get('gesture')!r} != protocol {trig['gesture']!r}")
         removed_onset = officer.pop("onset_time", None)
+        # DIAGNOSTIC (police-position experiment): MARSHAL_OFFICER_STATION_FORWARD_M replaces the along-lane distance
+        # from the station spawn, MARSHAL_OFFICER_REFERENCE_XY="x,y" its run-time check point (both or neither);
+        # MARSHAL_OFFICER_TARGET_RELATION readdresses the directive. Unset = the protocol values.
+        fwd_m, ref_xy = env.get("MARSHAL_OFFICER_STATION_FORWARD_M"), env.get("MARSHAL_OFFICER_REFERENCE_XY")
+        if bool(fwd_m) != bool(ref_xy):
+            raise GreenStopProtocolError(f"{name}: set MARSHAL_OFFICER_STATION_FORWARD_M and MARSHAL_OFFICER_REFERENCE_XY together")
+        if fwd_m:
+            off = dict(off, station_along_lane_m=float(fwd_m))
+            verify = dict(proto["verify"], officer_xy=[float(v) for v in ref_xy.split(",")])
+            proto = dict(proto, verify=verify)
+        if env.get("MARSHAL_OFFICER_TARGET_RELATION"):
+            officer["target_relation"] = env["MARSHAL_OFFICER_TARGET_RELATION"]
         officer["distance"] = float(off["station_along_lane_m"]) + shift
         officer["lateral_offset"] = float(off["lateral_offset_m"])
         officer["duration"] = float(trig["duration_s"])
         officer["onset_trigger"] = {"quantity": trig["quantity"], "threshold_m": float(trig["threshold_m"])}
         applied["officer"] = {"distance_from_spawn_m": officer["distance"], "lateral_offset_m": officer["lateral_offset"],
                               "gesture": officer.get("gesture"), "duration_s": officer["duration"],
+                              "target_relation": officer.get("target_relation", "ego"),
+                              "station_along_lane_m": float(off["station_along_lane_m"]),
                               "removed_fixed_onset_time_s": removed_onset}
     else:
         applied["officer"] = None  # absent condition: the reference crossing is still recorded

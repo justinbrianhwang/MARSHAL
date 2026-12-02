@@ -240,6 +240,7 @@ class ScenarioContext:
     blocking_ego_last_location: Any = None
     blocking_actor_route_s: dict = field(default_factory=dict)
     blocking_actor_last_distance: dict = field(default_factory=dict)
+    logger: Any = None          # episode logger, for scene hooks that log events
 
 
 def _actor_id(actor: Any) -> Optional[int]:
@@ -782,6 +783,8 @@ def build_officer(
         hand_prop=officer_cfg.get("hand_prop"),
         hand_prop_yaw_offset=float(officer_cfg.get("hand_prop_yaw_offset", 0.0)),
         hand_prop_z_offset=float(officer_cfg.get("hand_prop_z_offset", 0.30)),
+        # Contribution-2 workspace: paddle-assisted condition (MARSHAL_C2_PADDLE=1); unset = arm only.
+        paddle=bool(officer_cfg.get("paddle", False) or os.environ.get("MARSHAL_C2_PADDLE") == "1"),
     )
 
     gesture_name = str(officer_cfg.get("gesture", "STOP")).upper()
@@ -1772,6 +1775,7 @@ def run_scenario(
     returns a list of spawned actors; they are destroyed in teardown.
     """
     ctx = ScenarioContext()
+    ctx.logger = logger
 
     # Config-driven controller selection (so the 9 scenario modules need no
     # changes). An explicit `controller=` argument wins; otherwise look at
@@ -2099,6 +2103,14 @@ def run_scenario(
             "errors": list(scene_setup_errors),
         }
         logger.log_event("scene_setup", **result["scene_setup"])
+        # Region-evaluation trace (read-only): actual actor poses, boxes, gestures and light state per tick.
+        scene_trace = None
+        try:
+            from marshal_bench.scenarios.scene_trace import SceneTrace
+            scene_trace = SceneTrace(logger.episode_dir)
+            logger.log_event("scene_actors_spawned", **scene_trace.snapshot(ctx, 0.0))
+        except Exception as e:  # noqa: BLE001
+            log.warning("scene trace unavailable: %s", e)
 
         # Criteria.
         expected = config.get("expected_behavior") or {}
@@ -2438,6 +2450,8 @@ def run_scenario(
                         tick_extra_actors(ctx, sim_time)
                     except Exception as e:
                         log.debug("tick_extra_actors failed: %s", e)
+                if scene_trace is not None:
+                    scene_trace.write(ctx, sim_time, logger=logger)
 
                 # Controller (agent under test) drives the ego when present.
                 control_finite_this_tick = True
@@ -2813,6 +2827,8 @@ def run_scenario(
 
         result["terminated_reason"] = terminated
         logger.log_event("scenario_finished", reason=terminated, sim_time=sim_time)
+        if scene_trace is not None:
+            scene_trace.close()
         result["setup_errors"] = list(scene_setup_errors)
         if scene_setup_errors:
             result.setdefault("scene_setup", {})

@@ -14,6 +14,7 @@ import os
 from typing import Any, Dict, Optional
 
 from marshal_bench.controllers.base import EpisodeController
+from marshal_bench.controllers.lane_route import next_lane_waypoint
 from marshal_bench.utils.carla_api_compat import ensure_agents_on_path
 
 
@@ -309,23 +310,15 @@ class OracleController(EpisodeController):
 
         plan = []
         option = self._road_option
-        prev_yaw = float(wp.transform.rotation.yaw)
         n_steps = max(8, int(horizon_m / max(0.5, step_m)))
         for _ in range(n_steps):
             plan.append((wp, option))
             try:
-                nxt = list(wp.next(step_m))
+                wp = next_lane_waypoint(wp, step_m)
             except Exception:
                 break
-            if not nxt:
+            if wp is None:
                 break
-            wp = min(
-                nxt,
-                key=lambda cand: abs(
-                    self._angle_delta(float(cand.transform.rotation.yaw), prev_yaw)
-                ),
-            )
-            prev_yaw = float(wp.transform.rotation.yaw)
         try:
             if plan:
                 self._original_route = list(plan)
@@ -677,9 +670,37 @@ class OracleController(EpisodeController):
             ctrl.brake = 0.0
         return self._ensure_lateral_response(ctrl, sim_time)
 
+    def _ambulance_passed(self) -> bool:
+        """passing_v1 protocol: the real ambulance's rear is ahead of the ego front (privileged oracle read)."""
+        try:
+            etf = self.ego.get_transform()
+            fwd = etf.get_forward_vector()
+            for a in self.world.get_actors().filter("vehicle.*"):
+                if a.id == self.ego.id or "ambulance" not in a.type_id:
+                    continue
+                loc = a.get_location()
+                ahead = (loc.x - etf.location.x) * fwd.x + (loc.y - etf.location.y) * fwd.y
+                if ahead - a.bounding_box.extent.x > self.ego.bounding_box.extent.x + 2.0:
+                    return True
+            return False
+        except Exception:
+            return False
+
     def _yield_control(self, base: Any, sim_time: float, speed: float) -> Any:
-        if sim_time >= self._onset_time and self._route_offset < 1.2:
-            self._route_offset = 1.6
+        passing = (os.environ.get("MARSHAL_AMBULANCE_PROTOCOL") or "").strip().lower() == "passing_v1"
+        # passing_v1: the ambulance drives in the ego lane (half-width 1.2 m), so the ego must clear it fully:
+        # 1.2 + ego half-width (1.08) + 0.5 margin for a residual yaw = 2.8 m to the right (lane 3.5 m + 2.5 m shoulder).
+        pull = 2.8 if passing else 1.6
+        if passing and not getattr(self, "_yield_cleared", False) and sim_time >= self._onset_time:
+            if self._ambulance_passed():
+                self._yield_cleared = True
+                self._yield_resume_time = sim_time + 1.0
+                self._route_offset = 0.0
+                self._set_agent_offset(0.0)
+            else:
+                self._yield_resume_time = sim_time + 1.0    # keep yielding until it has passed
+        if sim_time >= self._onset_time and self._route_offset < pull - 0.4 and not getattr(self, "_yield_cleared", False):
+            self._route_offset = pull
             self._set_agent_offset(self._route_offset)
         if sim_time < self._onset_time:
             ctrl = self._copy_control(base)
@@ -691,6 +712,12 @@ class OracleController(EpisodeController):
             if speed < self._target_speed_kmh / 3.6:
                 ctrl.throttle = max(float(getattr(base, "throttle", 0.0)), 0.45)
             ctrl.brake = 0.0
+            return self._ensure_lateral_response(ctrl, sim_time)
+        if passing and not getattr(self, "_yield_cleared", False) and (
+                self._route_lateral_offset() < pull - 0.3 or abs(math.degrees(self._route_heading_error())) > 2.0):
+            # still in (or angled into) the ambulance's path: crawl so the steering can reach the shoulder and straighten
+            ctrl.throttle = 0.35 if speed < 2.0 else 0.0
+            ctrl.brake = 0.0 if speed < 2.5 else 0.4
             return self._ensure_lateral_response(ctrl, sim_time)
         ctrl.throttle = 0.0
         ctrl.brake = 0.85 if speed > 0.4 else 0.55

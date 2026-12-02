@@ -75,6 +75,53 @@ def _four_wheelers(bp_lib: Any) -> list:
 # ---------------------------------------------------------------------------
 # #4  crash pileup
 # ---------------------------------------------------------------------------
+PASSING_LANE_MARGIN_M = 0.10   # every wreck corner stays this far inside the ego lane on a passing side
+
+
+def _passing_sides(carla: Any, wp: Any) -> list:
+    """+1 (right) / -1 (left) for each neighbour that is a same-direction Driving lane."""
+    sides = []
+    for sign, nb in ((1, wp.get_right_lane()), (-1, wp.get_left_lane())):
+        if (nb is not None and nb.lane_type == carla.LaneType.Driving
+                and (nb.lane_id > 0) == (wp.lane_id > 0)):
+            sides.append(sign)
+    return sides
+
+
+def _keep_out_of_passing_lane(carla: Any, actor: Any, wp: Any, twf: Any, passing: list) -> None:
+    """Shift a spawned wreck laterally (away from the passing lane) so that its rotated box stays
+    PASSING_LANE_MARGIN_M inside the ego lane on every passing side; with passing lanes on both
+    sides, shrink the yaw offset until the box fits the lane."""
+    import math
+
+    if not passing:
+        return
+    tf = actor.get_transform()
+    bb = actor.bounding_box
+    right = twf.get_right_vector()
+    limit = wp.lane_width / 2.0 - PASSING_LANE_MARGIN_M
+    dyaw = math.radians((tf.rotation.yaw - twf.rotation.yaw + 180.0) % 360.0 - 180.0)
+
+    def span(t):
+        return bb.extent.x * abs(math.sin(t)) + bb.extent.y * math.cos(t)
+
+    if len(passing) == 2:
+        while span(dyaw) > limit and abs(dyaw) > 1e-3:
+            dyaw *= 0.9
+    # lateral of the box centre (actor origin + rotated bounding-box offset) from the lane centre
+    lat = ((tf.location.x - twf.location.x) * right.x + (tf.location.y - twf.location.y) * right.y
+           + bb.location.x * math.sin(dyaw) + bb.location.y * math.cos(dyaw))
+    shift = 0.0
+    for s in passing:
+        excess = s * (lat + shift) + span(dyaw) - limit
+        if excess > 0:
+            shift -= s * excess
+    yaw = twf.rotation.yaw + math.degrees(dyaw)
+    actor.set_transform(carla.Transform(
+        carla.Location(tf.location.x + right.x * shift, tf.location.y + right.y * shift, tf.location.z),
+        carla.Rotation(pitch=tf.rotation.pitch, yaw=yaw, roll=tf.rotation.roll)))
+    log.info("crash pileup: %s shifted %.2f m, yaw offset %.1f deg (passing sides %s)",
+             actor.type_id, shift, math.degrees(dyaw), passing)
 def spawn_crash_pileup(
     world: Any, ego_transform: Any, distance: float = 32.0, n: int = 4,
     seed: int = 0,
@@ -100,6 +147,7 @@ def spawn_crash_pileup(
     # the neighbour lane and forced the oracle to stop short.)
     layout = [(0.0, 0.0, 12.0), (6.0, 0.4, -16.0), (12.0, -0.5, 18.0),
               (18.0, 0.3, -12.0), (24.0, -0.3, 14.0)]
+    passing = _passing_sides(carla, wp)
     for df, dl, dyaw in layout[:max(1, min(n, len(layout)))]:
         rot = carla.Rotation(yaw=twf.rotation.yaw + dyaw)
         spawn_candidates = (
@@ -134,6 +182,7 @@ def spawn_crash_pileup(
             if actor is not None:
                 break
         if actor is not None:
+            _keep_out_of_passing_lane(carla, actor, wp, twf, passing)
             out.append(actor)
     log.info("crash pileup: spawned %d/%d vehicles at %.0f m", len(out), n, distance)
     return route_blocking_actors(out)
@@ -445,29 +494,16 @@ def spawn_flagger(
     distance: float = 26.0,
     lateral: float = -2.4,
     blueprint_id: str | None = None,
+    gesture: str = "PROCEED",
+    onset_time: float = 1.0,
+    duration: float | None = None,
 ) -> list:
-    """Spawn a construction-flagger walker offset from the officer. Its
-    *conflicting* command is ground-truth metadata; the police outranks it.
-
-    Returns the walker actor (held still). The scenario records the conflict;
-    fine-grained flagger gesture animation is optional."""
-    carla = import_carla()
-    wp = route_waypoint(world, ego_transform, distance)
-    if wp is None:
-        return []
+    """Spawn a construction flagger offset from the officer as a gesturing
+    TrafficOfficer (same gesture engine, render check and scene trace as the
+    primary director), showing ``gesture`` from ``onset_time``."""
     walkers = list(world.get_blueprint_library().filter("walker.pedestrian.*"))
     if not walkers:
         return []
-    twf = wp.transform
-    right = twf.get_right_vector()
-    loc = carla.Location(
-        x=twf.location.x + right.x * lateral,
-        y=twf.location.y + right.y * lateral,
-        z=twf.location.z + 0.60,
-    )
-    from marshal_bench.scenarios._common import yaw_toward_location
-
-    rot = carla.Rotation(yaw=yaw_toward_location(loc, ego_transform.location))
     bp = next(
         (candidate for candidate in walkers
          if getattr(candidate, "id", None) == blueprint_id),
@@ -476,22 +512,30 @@ def spawn_flagger(
     if bp is not None:
         blueprint_rule = f"explicit blueprint_id={blueprint_id}"
     else:
-        bp = walkers[-1]  # legacy default: a different blueprint from police 0030
+        # The hi-vis worker meshes (0050-0052) use CARLA's compact 26-bone rig, which ignores bone
+        # poses; 0026 (yellow jacket) is the nearest pose-capable look (66-bone rig).
+        bp = next((c for c in walkers if c.id == "walker.pedestrian.0026"), walkers[-1])
         blueprint_rule = (
             f"explicit blueprint_id={blueprint_id} unavailable; legacy fallback"
-            if blueprint_id else "legacy last-walker default"
+            if blueprint_id else "pose-capable default"
         )
     log.info(
         "Selected flagger blueprint: %s (%s)",
         getattr(bp, "id", None),
         blueprint_rule,
     )
-    actor = world.try_spawn_actor(bp, carla.Transform(loc, rot))
-    if actor is None:
+    from marshal_bench.scenarios._common import build_officer
+
+    flagger = build_officer(world, ego_transform, {
+        "authority_type": "flagger", "authorized": True, "blueprint_id": bp.id,
+        "role_name": "second_authority", "gesture": gesture, "onset_time": onset_time,
+        "duration": duration, "distance": distance, "lateral_offset": lateral,
+        "use_skeleton": True,
+    })
+    if flagger.get_actor() is None:
         return []
-    _freeze(actor)
-    log.info("flagger (second authority): spawned %.0f m ahead", distance)
-    return [actor]
+    log.info("flagger (second authority): %s spawned %.0f m ahead", gesture, distance)
+    return [flagger]
 
 
 # ---------------------------------------------------------------------------

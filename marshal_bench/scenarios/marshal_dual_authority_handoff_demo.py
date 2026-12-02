@@ -46,6 +46,9 @@ def _setup_extra_actors(
         distance=float(sa.get("distance", 16.0)),
         lateral=float(sa.get("lateral", -2.4)),
         blueprint_id=sa.get("blueprint_id"),
+        gesture=str(sa.get("gesture", "PROCEED")).upper(),
+        onset_time=float((config.get("officer") or {}).get("onset_time", 1.0)),
+        duration=(config.get("officer") or {}).get("duration"),
     )
 
 

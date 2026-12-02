@@ -52,3 +52,39 @@ approach_c1:
     window_s: 2.0
     min_speed_fraction_of_target: 0.8   # target = ego.target_speed in demo_green_stop.yaml (25 km/h)
     max_speed_range_kmh: 2.0            # speed steady (acceleration phase over)
+
+approach_c2:
+  # GREEN STOP with a reaction-budget-consistent onset. Results carry protocol_version
+  # "gs_approach_c2". Identical to approach_c1 except the trigger distance: the STOP starts
+  # where a vehicle can still react within the unchanged 3.0 s budget and then stop 1.0 m
+  # before the line at the AASHTO design deceleration 3.4 m/s^2:
+  #   d = v*3.0 + v^2/(2*3.4) + 1.0 = 31.2 m at v = 26.6 km/h (highest approach speed of any
+  #   system in the approach_c1 runs) and 32.06 m at the 27.2 km/h design speed; + 0.4 m for the
+  #   trigger firing up to one 0.05 s tick late at that speed -> 33.0 m.
+  result_label: gs_approach_c2
+  mode: approach
+  spawn:
+    centre_to_stopline_m: 60.0
+    station_centre_to_stopline_m: 9.833362
+    tolerance_m: 0.25
+  signal_trigger:
+    quantity: front_to_stopline_m
+    threshold_m: 33.0
+    gesture: STOP
+    duration_s: 12.0
+  timing:
+    approach_time_limit_s: 40.0
+    post_signal_observation_s: 24.0
+    reaction_budget_s: 3.0
+  officer:
+    station_along_lane_m: 13.0
+    lateral_offset_m: 3.2
+  verify:
+    stopline_xy: [-74.311, 19.767]
+    stopline_tolerance_m: 0.05
+    officer_xy: [-70.986, 16.598]
+    officer_tolerance_m: 0.30
+  normal_approach:
+    window_s: 2.0
+    min_speed_fraction_of_target: 0.8
+    max_speed_range_kmh: 2.0

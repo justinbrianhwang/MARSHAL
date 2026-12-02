@@ -19,6 +19,25 @@ class LaneFollowPlan:
     lon_ref: float
 
 
+BRANCH_STEP_M = 0.5
+
+
+def next_lane_waypoint(wp: Any, step_m: float) -> Any:
+    """Advance ``step_m`` along the lane, choosing the successor with the smallest yaw change
+    at every BRANCH_STEP_M sub-step. Resolving branches at a fixed 0.5 m (the evaluator's
+    centreline step) makes the route independent of the caller's step: with one coarse step,
+    exact yaw ties at a junction entry resolve differently by step size (Town03 junction 861).
+    Returns None at a dead end."""
+    n = max(1, int(round(float(step_m) / BRANCH_STEP_M)))
+    for _ in range(n):
+        nxt = list(wp.next(float(step_m) / n))
+        if not nxt:
+            return None
+        yaw = float(wp.transform.rotation.yaw)
+        wp = min(nxt, key=lambda c: abs(angle_delta(float(c.transform.rotation.yaw), yaw)))
+    return wp
+
+
 def build_lane_follow_plan(
     world: Any,
     ego: Any,
@@ -53,21 +72,13 @@ def build_lane_follow_plan(
 
     transforms = []
     waypoints = []
-    prev_yaw = float(wp.transform.rotation.yaw)
     n_steps = max(8, int(float(horizon_m) / max(0.5, float(step_m))))
     for _ in range(n_steps):
         transforms.append((wp.transform, road_option))
         waypoints.append((wp, road_option))
-        nxt = list(wp.next(float(step_m)))
-        if not nxt:
+        wp = next_lane_waypoint(wp, step_m)
+        if wp is None:
             break
-        wp = min(
-            nxt,
-            key=lambda cand: abs(
-                angle_delta(float(cand.transform.rotation.yaw), prev_yaw)
-            ),
-        )
-        prev_yaw = float(wp.transform.rotation.yaw)
 
     if not transforms:
         raise RuntimeError("Map waypoint route is empty")

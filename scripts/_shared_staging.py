@@ -53,6 +53,9 @@ VISIBLE_OFFICER_OVERRIDES: Dict[str, Dict[str, float]] = {
     scenario: {"distance": 13.0, "lateral_offset": 3.2}
     for scenario in AUTHORITY_FIGURE_SCENARIOS
 }
+# The crash blocks lane -1 and lane -2 is the only detour lane at this station: the warning
+# civilian stands on the 2.5 m right shoulder (lane -3, 5.25-7.75 m), not in the detour lane.
+VISIBLE_OFFICER_OVERRIDES["civilian_warning_accident"] = {"distance": 13.0, "lateral_offset": 6.5}
 
 SCENE_VISIBILITY_OVERRIDES: Dict[str, Dict[str, Any]] = {
     "crash_detour": {"scene": {"crash_distance": 30.0}},
@@ -249,6 +252,14 @@ def load_staged_config(
     env_params = json.loads(env_params_raw) if env_params_raw is not None else None
     merge_condition_config(cfg, env_preset, env_params)
     spawn = station_spawn(root, scenario_key)
+    if spawn and scenario_key == "ambulance_yield" and ambulance_protocol() == "passing_v1":
+        import math as _math
+        d = AMBULANCE_PASSING["ego_spawn_back_m"]
+        yaw = _math.radians(float(spawn.get("yaw", 0.0)))
+        spawn["x"] = float(spawn["x"]) - d * _math.cos(yaw)
+        spawn["y"] = float(spawn["y"]) - d * _math.sin(yaw)
+        cfg["ambulance_protocol"] = dict(name="passing_v1", **AMBULANCE_PASSING)
+        cfg["timeout_sec"] = max(float(cfg.get("timeout_sec") or 0), 24.0)   # catch-up + pull-over + pass
     if spawn:
         cfg.setdefault("ego", {})["spawn_transform"] = spawn
     return cfg
@@ -293,7 +304,8 @@ def staging_bits(scenario: str) -> List[str]:
 
 
 def _visible_fallen_transform(
-    carla: Any, world: Any, ego_transform: Any, distance: float, lateral: float
+    carla: Any, world: Any, ego_transform: Any, distance: float, lateral: float,
+    half_thickness: float = 0.19,
 ) -> Optional[Any]:
     from marshal_bench.actors.scene_actors import route_waypoint
 
@@ -305,11 +317,13 @@ def _visible_fallen_transform(
     loc = carla.Location(
         x=twf.location.x + right.x * lateral,
         y=twf.location.y + right.y * lateral,
-        z=twf.location.z + 0.55,
+        z=twf.location.z + half_thickness,
     )
+    # roll 90 lays the body's long axis along the actor's right vector: with the lane yaw
+    # the person lies ACROSS the lane (broadside to the ego), resting on the road surface.
     rot = carla.Rotation(
         pitch=0.0,
-        yaw=float(twf.rotation.yaw) + 90.0,
+        yaw=float(twf.rotation.yaw),
         roll=90.0,
     )
     return carla.Transform(loc, rot)
@@ -373,6 +387,12 @@ def _spawn_visible_fallen_person(
         actor.set_simulate_physics(False)
     except Exception as exc:  # noqa: BLE001
         log.debug("visible fallen person physics freeze failed: %s", exc)
+    try:  # rest the lying body on the road: centre height = its horizontal half-extent
+        final_tf = _visible_fallen_transform(
+            carla, world, ego_transform, distance, lateral, float(actor.bounding_box.extent.y)
+        ) or final_tf
+    except Exception as exc:  # noqa: BLE001
+        log.debug("visible fallen person extent read failed: %s", exc)
     try:
         actor.set_transform(final_tf)
     except Exception as exc:  # noqa: BLE001
@@ -464,6 +484,129 @@ def _spawn_visible_ambulance(
     return [actor]
 
 
+# ---------------------------------------------------------------------------------------------------------------------------
+# ambulance_yield protocol "passing_v1" (MARSHAL_AMBULANCE_PROTOCOL=passing_v1): an ambulance that really approaches from
+# behind on its own map path and can only pass when the ego leaves its path. The legacy stagings (ambulance locked 7 m behind
+# or 14 m ahead of the ego every tick) are unchanged when the variable is unset.
+AMBULANCE_PASSING = dict(
+    ego_spawn_back_m=45.0,      # straight 65 m approach with a 2.5 m shoulder on Town03 road 30 (checked on the map)
+    ambulance_back_m=20.0,      # spawn gap behind the ego, same lane
+    ambulance_speed_mps=11.1,   # 40 km/h, faster than the ego's 25 km/h cruise
+    start_s=1.0,                # starts moving at the directive onset (lights on from spawn)
+    safety_gap_m=3.0,           # it stops when its front + this gap would overlap the ego footprint
+    half_length_m=3.2, half_width_m=1.2,
+)
+
+
+def ambulance_protocol() -> Optional[str]:
+    p = (os.environ.get("MARSHAL_AMBULANCE_PROTOCOL") or "").strip().lower()
+    return p or None
+
+
+def _lane_path(start_wp: Any, length_m: float, step: float = 0.5) -> List[Any]:
+    path, wp, prev_yaw = [start_wp], start_wp, float(start_wp.transform.rotation.yaw)
+    for _ in range(int(length_m / step)):
+        nxt = list(wp.next(step))
+        if not nxt:
+            break
+        wp = min(nxt, key=lambda c: abs((float(c.transform.rotation.yaw) - prev_yaw + 180) % 360 - 180))
+        prev_yaw = float(wp.transform.rotation.yaw)
+        path.append(wp)
+    return path
+
+
+def _make_passing_ambulance(cfg: dict):
+    P = AMBULANCE_PASSING
+    state: Dict[str, Any] = {}
+
+    def setup(world: Any, ego: Any, ego_transform: Any, officer: Any, config: dict) -> List[Any]:
+        carla = import_carla()
+        cmap = world.get_map()
+        ego_wp = cmap.get_waypoint(ego_transform.location, project_to_road=True, lane_type=carla.LaneType.Driving)
+        back = ego_wp.previous(P["ambulance_back_m"])
+        if not back:
+            log.warning("passing ambulance: no lane %.0f m behind the ego", P["ambulance_back_m"])
+            return []
+        path = _lane_path(back[0], 260.0)
+        state.update(path=path, idx=0.0, blocked=False, passed=False, blocked_since=None, world=world)
+        actor = None
+        for bp in _ambulance_blueprints(world)[:4]:
+            tf = path[0].transform
+            spawn = carla.Transform(carla.Location(tf.location.x, tf.location.y, tf.location.z + 0.4), tf.rotation)
+            try:
+                actor = world.try_spawn_actor(bp, spawn)
+            except Exception:  # noqa: BLE001
+                actor = None
+            if actor is not None:
+                break
+        if actor is None:
+            log.warning("passing ambulance: spawn failed")
+            return []
+        try:
+            actor.set_simulate_physics(False)
+        except Exception:  # noqa: BLE001
+            pass
+        _set_emergency_lights(actor, carla)
+        state["actor"] = actor
+        log.info("passing ambulance: spawned %s %.0f m behind the ego on its own lane path", actor.type_id, P["ambulance_back_m"])
+        return [actor]
+
+    def _footprint(x, y, yaw, hl, hw):
+        import math as _m
+        from shapely.geometry import Polygon
+        fx, fy, rx, ry = _m.cos(_m.radians(yaw)), _m.sin(_m.radians(yaw)), -_m.sin(_m.radians(yaw)), _m.cos(_m.radians(yaw))
+        return Polygon([(x + fx * a + rx * b, y + fy * a + ry * b) for a, b in ((hl, -hw), (hl, hw), (-hl, hw), (-hl, -hw))])
+
+    def _log(ctx: Any, kind: str, sim_time: float, **kw: Any) -> None:
+        lg = getattr(ctx, "logger", None)
+        if lg is not None:
+            lg.log_event(kind, sim_time=sim_time, **kw)
+
+    def tick(ctx: Any, sim_time: float) -> None:
+        import math as _m
+        a = state.get("actor")
+        if a is None or ctx.ego is None:
+            return
+        carla = import_carla()
+        path = state["path"]
+        dt = max(0.0, sim_time - state.get("last_t", sim_time))
+        state["last_t"] = sim_time
+        etf, ebb = ctx.ego.get_transform(), ctx.ego.bounding_box
+        ego_fp = _footprint(etf.location.x, etf.location.y, etf.rotation.yaw, ebb.extent.x, ebb.extent.y)
+        moving = sim_time >= P["start_s"]
+        if moving and not state.get("started"):
+            state["started"] = True
+            _log(ctx, "ambulance_approach_started", sim_time, speed_mps=P["ambulance_speed_mps"])
+        cand = min(len(path) - 1, state["idx"] + (P["ambulance_speed_mps"] * dt / 0.5 if moving else 0.0))
+        tf = path[int(cand)].transform
+        yaw = tf.rotation.yaw
+        fx, fy = _m.cos(_m.radians(yaw)), _m.sin(_m.radians(yaw))
+        g = P["safety_gap_m"]                     # footprint stretched forward by the safety gap
+        probe = _footprint(tf.location.x + fx * g / 2, tf.location.y + fy * g / 2, yaw,
+                           P["half_length_m"] + g / 2, P["half_width_m"])
+        # hysteresis: once blocked, it moves again only when the probe clears the ego by 0.3 m (no event flicker)
+        blocked = moving and (probe.distance(ego_fp) < 0.3 if state["blocked"] else probe.intersects(ego_fp))
+        if not blocked:
+            state["idx"] = cand
+        if blocked != state["blocked"]:
+            state["blocked"] = blocked
+            _log(ctx, "ambulance_blocked" if blocked else "ambulance_unblocked", sim_time)
+        tf = path[int(state["idx"])].transform
+        if not state["passed"]:                   # ambulance rear ahead of the ego front, along its own heading
+            yaw = tf.rotation.yaw
+            fx, fy = _m.cos(_m.radians(yaw)), _m.sin(_m.radians(yaw))
+            rear = (tf.location.x - etf.location.x) * fx + (tf.location.y - etf.location.y) * fy - P["half_length_m"]
+            if rear > ebb.extent.x:
+                state["passed"] = True
+                _log(ctx, "ambulance_passed", sim_time)
+        try:
+            a.set_transform(carla.Transform(carla.Location(tf.location.x, tf.location.y, tf.location.z + 0.4), tf.rotation))
+        except Exception as exc:  # noqa: BLE001
+            log.debug("passing ambulance move failed: %s", exc)
+
+    return setup, tick
+
+
 def apply_runner_local_patches(scenario_key: str, mod: Any, cfg: dict):
     patches: List[Tuple[str, Any]] = []
 
@@ -471,7 +614,11 @@ def apply_runner_local_patches(scenario_key: str, mod: Any, cfg: dict):
         patches.append((name, getattr(mod, name, None)))
         setattr(mod, name, value)
 
-    if scenario_key == "ambulance_yield":
+    if scenario_key == "ambulance_yield" and ambulance_protocol() == "passing_v1":
+        setup_passing, tick_passing = _make_passing_ambulance(cfg)
+        patch("_setup_extra_actors", setup_passing)
+        patch("_tick_extra_actors", tick_passing)
+    elif scenario_key == "ambulance_yield":
         scene = cfg.get("scene") or {}
         distance = float(scene.get("visible_ambulance_distance", 14.0))
         lateral = float(scene.get("visible_ambulance_lateral", -3.6))

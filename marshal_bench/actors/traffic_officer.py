@@ -48,7 +48,12 @@ class TrafficOfficer:
     _SPAWN_Z_RETRIES_M: tuple[float, ...] = (0.0, 0.5, 1.0)
     # Limb gestures must not rotate a correctly staged director away from ego.
     _PROCEED_BODY_YAW_OFFSET_DEG: float = 0.0
-    _PADDLE_RADIUS_M: float = 0.32
+    # A flagger's STOP/SLOW paddle has no blueprint in the CARLA 0.9.16 binary build; the solid STOP
+    # plate of the stock stop sign (cooked content, spawned through static.prop.mesh) stands in for its
+    # STOP face. Its face points along the mesh's +y axis, hence the -90 deg yaw relative to the body.
+    _STOP_PLATE_MESH: str = "/Game/Carla/Static/TrafficSign/Stop/Stop_v02/SM_STOP_v02_STOP.SM_STOP_v02_STOP"
+    _STOP_PLATE_SCALE: float = 0.5          # 0.88 m sign plate -> 0.44 m paddle
+    _STOP_PLATE_YAW_DEG: float = -90.0
     _GESTURE_VERIFY_DELAY_S: float = 0.10
     _GESTURE_VERIFY_PERIOD_S: float = 1.0
 
@@ -68,6 +73,7 @@ class TrafficOfficer:
         hand_prop: Optional[str] = None,
         hand_prop_yaw_offset: float = 0.0,
         hand_prop_z_offset: float = 0.30,
+        paddle: bool = False,
     ) -> None:
         self.world = world
         self.transform = transform
@@ -86,6 +92,10 @@ class TrafficOfficer:
         self.hand_prop = hand_prop
         self.hand_prop_yaw_offset = float(hand_prop_yaw_offset)
         self.hand_prop_z_offset = float(hand_prop_z_offset)
+        # Contribution-2 "paddle-assisted" condition: show the STOP plate with the STOP gesture for any
+        # authority type (the original shows it for flaggers only). Off by default (arm-only condition).
+        self.paddle = bool(paddle)
+        self.paddle_forward_m = 0.06
         self._hand_prop_actor: Optional[Any] = None
 
         self._caps = detect_capabilities(world)
@@ -102,6 +112,7 @@ class TrafficOfficer:
         self._destroyed: bool = False
         self._hand_prop_blueprint_id: Optional[str] = None
         self._hand_prop_debug_paddle: bool = False
+        self._hand_prop_stop_plate: bool = False
         self._setup_errors: list[str] = []
         self._idle_bone_rotations: dict[str, tuple[float, float, float]] = {}
         self._last_gesture_verify_at: Optional[float] = None
@@ -259,7 +270,7 @@ class TrafficOfficer:
 
         # Keep any hand-held prop (STOP/SLOW paddle, baton, ...) locked to the
         # hand after the pose is applied, so it renders at the current pose.
-        self._track_hand_prop()
+        self._track_hand_prop(posed=applied_via_skeleton)
 
         if self.use_debug_visuals:
             self.draw_debug()
@@ -286,6 +297,7 @@ class TrafficOfficer:
             "hand_prop_actor_id": getattr(self._hand_prop_actor, "id", None)
             if self._hand_prop_actor else None,
             "hand_prop_debug_paddle": bool(self._hand_prop_debug_paddle),
+            "hand_prop_stop_plate": bool(getattr(self, "_hand_prop_stop_plate", False)),
             "gesture_render_checks_performed": self._gesture_render_checks_performed,
             "gesture_render_checks_passed": self._gesture_render_checks_passed,
             "gesture_render_checks_skipped_off_screen": (
@@ -558,6 +570,20 @@ class TrafficOfficer:
             (0.0, 1.2),
         )
         z_lifts = tuple(dict.fromkeys((*self._SPAWN_Z_RETRIES_M, 1.5, 2.0)))
+        import os as _os
+        if _os.environ.get("MARSHAL_C2_GROUND_SNAP") == "1":
+            # Contribution-2 capture: place the walker centre on the projected ground (+0.95 m half-height).
+            # A spawn z at road level makes the walker fall through the map in some towns (seen in Town01).
+            try:
+                gp = self.world.ground_projection(
+                    carla.Location(transform.location.x, transform.location.y, transform.location.z + 5.0), 30.0)
+                if gp is not None:
+                    transform = carla.Transform(
+                        carla.Location(transform.location.x, transform.location.y, gp.location.z + 0.95),
+                        transform.rotation)
+                    z_lifts = (0.0, 0.2, 0.5)
+            except Exception as e:  # noqa: BLE001
+                log.debug("ground projection failed: %s", e)
         for forward_offset, lateral_offset in offsets:
             base_x = (
                 transform.location.x
@@ -629,15 +655,24 @@ class TrafficOfficer:
         try:
             bp = self.world.get_blueprint_library().find(self.hand_prop)
         except Exception as e:
-            if self._should_draw_debug_paddle():
-                self._hand_prop_debug_paddle = True
-                log.warning(
-                    "Flagger hand prop %r not found: %s; using drawn STOP/SLOW paddle.",
-                    self.hand_prop,
-                    e,
-                )
-            else:
+            if not self._should_draw_debug_paddle():
                 log.warning("Officer hand prop %r not found: %s", self.hand_prop, e)
+                return
+            try:
+                bp = self.world.get_blueprint_library().find("static.prop.mesh")
+                bp.set_attribute("mesh_path", self._STOP_PLATE_MESH)
+                bp.set_attribute("scale", str(self._STOP_PLATE_SCALE))
+            except Exception as e2:
+                log.warning("Flagger hand prop %r not found and no STOP plate mesh: %s / %s",
+                            self.hand_prop, e, e2)
+                return
+            # A static mesh can be neither moved nor attached after spawn, so the plate is spawned
+            # at the raised hand once the STOP pose holds and destroyed when STOP ends (_track_hand_prop).
+            self._hand_prop_stop_plate = True
+            self._stop_plate_bp = bp
+            self._hand_prop_blueprint_id = self._STOP_PLATE_MESH
+            log.warning("Flagger hand prop %r not found: %s; using the stop-sign STOP plate mesh.",
+                        self.hand_prop, e)
             return
         self._hand_prop_blueprint_id = getattr(bp, "id", self.hand_prop)
         tf = self.get_transform()
@@ -661,11 +696,23 @@ class TrafficOfficer:
         self._aux_actors.append(actor)
         log.info("Officer hand prop %s spawned (id=%s)", self.hand_prop, actor.id)
 
-    def _track_hand_prop(self) -> None:
+    def _track_hand_prop(self, posed: bool = False) -> None:
         """Snap the hand prop onto the officer's right-hand bone this frame."""
+        plate = getattr(self, "_hand_prop_stop_plate", False)
+        if plate:
+            gs = self._current_gesture
+            if not (posed and gs is not None and gs.gesture_id is GestureID.STOP):
+                self._plate_posed_ticks = 0
+                if self._hand_prop_actor is not None:   # no SLOW face exists; not shown outside STOP
+                    self._safe_destroy(self._hand_prop_actor)
+                    self._hand_prop_actor = None
+                return
+            self._plate_posed_ticks = getattr(self, "_plate_posed_ticks", 0) + 1
+            if self._hand_prop_actor is not None or self._plate_posed_ticks < 4:
+                return                                  # spawn once the pose has settled (0.15 s)
         if (
             self._actor is None
-            or (self._hand_prop_actor is None and not self._hand_prop_debug_paddle)
+            or (self._hand_prop_actor is None and not self._hand_prop_debug_paddle and not plate)
         ):
             return
         carla = import_carla()
@@ -688,136 +735,36 @@ class TrafficOfficer:
             # Absolute yaw (officer body facing) keeps the STOP face square to
             # the ego instead of spinning with the wrist joint.
             rot = carla.Rotation(0.0, o_yaw + self.hand_prop_yaw_offset, 0.0)
+            if plate:
+                rot.yaw += self._STOP_PLATE_YAW_DEG
+                if getattr(self, "paddle", False):
+                    # hold the plate just in front of the palm (toward the ego) so the hand does not cut it
+                    import math as _m
+                    loc = carla.Location(loc.x + self.paddle_forward_m * _m.cos(_m.radians(o_yaw)),
+                                         loc.y + self.paddle_forward_m * _m.sin(_m.radians(o_yaw)),
+                                         w.location.z + 0.12)   # plate centred on the raised palm
+                try:
+                    self._hand_prop_actor = self.world.try_spawn_actor(
+                        self._stop_plate_bp, carla.Transform(loc, rot))
+                except Exception as e:
+                    log.debug("STOP plate spawn failed: %s", e)
+                if self._hand_prop_actor is not None:
+                    self._aux_actors.append(self._hand_prop_actor)
+                return
             if self._hand_prop_actor is not None:
                 try:
                     self._hand_prop_actor.set_transform(carla.Transform(loc, rot))
                 except Exception as e:
                     log.debug("hand prop set_transform failed: %s", e)
-            if self._hand_prop_debug_paddle:
-                self._draw_debug_paddle(loc, rot.yaw)
             return
 
     def _should_draw_debug_paddle(self) -> bool:
+        if getattr(self, "paddle", False):
+            return True
         if str(self.authority_type).lower() != "flagger":
             return False
         prop = str(self.hand_prop or "").lower()
         return any(token in prop for token in ("stop", "slow", "paddle", "stopquad"))
-
-    def _draw_debug_paddle(self, center: Any, yaw_deg: float) -> None:
-        """Draw a visible STOP/SLOW paddle at the hand when no prop BP exists."""
-        carla = import_carla()
-        debug = getattr(self.world, "debug", None)
-        if debug is None:
-            return
-        gid = self._current_gesture.gesture_id if self._current_gesture else GestureID.STOP
-        label = "SLOW" if gid is GestureID.SLOW else "STOP"
-        face = carla.Color(175, 0, 0) if label == "STOP" else carla.Color(220, 185, 0)
-        ink = carla.Color(150, 150, 150) if label == "STOP" else carla.Color(10, 10, 10)
-        yaw = math.radians(yaw_deg)
-        right = (math.cos(yaw + math.pi / 2.0), math.sin(yaw + math.pi / 2.0))
-        r = self._PADDLE_RADIUS_M
-
-        def pt(dx: float, dz: float) -> Any:
-            return carla.Location(
-                x=center.x + right[0] * dx,
-                y=center.y + right[1] * dx,
-                z=center.z + dz,
-            )
-
-        # Dense horizontal strokes make the debug paddle read like a filled
-        # sign in the RGB camera, not just a wireframe outline.
-        for i in range(-5, 6):
-            dz = r * i / 6.0
-            half = r * (0.72 if abs(i) <= 2 else 0.48)
-            try:
-                debug.draw_line(
-                    pt(-half, dz),
-                    pt(half, dz),
-                    thickness=0.014,
-                    color=face,
-                    life_time=0.055,
-                    persistent_lines=False,
-                )
-            except Exception as e:
-                log.debug("debug paddle fill failed: %s", e)
-                return
-
-        verts = []
-        for k in range(8):
-            theta = math.radians(22.5 + 45.0 * k)
-            verts.append(pt(r * math.cos(theta), r * math.sin(theta)))
-        for a, b in zip(verts, verts[1:] + verts[:1]):
-            debug.draw_line(
-                a,
-                b,
-                thickness=0.014,
-                color=ink,
-                life_time=0.055,
-                persistent_lines=False,
-            )
-        self._draw_paddle_label_strokes(debug, pt, label, ink)
-
-    def _draw_paddle_label_strokes(
-        self,
-        debug: Any,
-        pt: Any,
-        label: str,
-        ink: Any,
-    ) -> None:
-        """Draw STOP/SLOW using compact line strokes in the paddle plane."""
-        scale = 0.055 if label == "STOP" else 0.047
-        gap = scale * 0.45
-        width = scale
-        height = scale * 2.0
-        total = len(label) * width + (len(label) - 1) * gap
-        x = -total / 2.0
-        z = -height / 2.0
-
-        def seg(x1: float, z1: float, x2: float, z2: float) -> None:
-            debug.draw_line(
-                pt(x1, z1),
-                pt(x2, z2),
-                thickness=0.011,
-                color=ink,
-                life_time=0.055,
-                persistent_lines=False,
-            )
-
-        for ch in label:
-            x0 = x
-            x1 = x + width
-            xm = x + width * 0.5
-            z0 = z
-            z1 = z + height
-            zm = z + height * 0.5
-            if ch == "S":
-                seg(x0, z1, x1, z1)
-                seg(x0, zm, x1, zm)
-                seg(x0, z0, x1, z0)
-                seg(x0, zm, x0, z1)
-                seg(x1, z0, x1, zm)
-            elif ch == "T":
-                seg(x0, z1, x1, z1)
-                seg(xm, z0, xm, z1)
-            elif ch == "O":
-                seg(x0, z0, x0, z1)
-                seg(x1, z0, x1, z1)
-                seg(x0, z1, x1, z1)
-                seg(x0, z0, x1, z0)
-            elif ch == "P":
-                seg(x0, z0, x0, z1)
-                seg(x0, z1, x1, z1)
-                seg(x0, zm, x1, zm)
-                seg(x1, zm, x1, z1)
-            elif ch == "L":
-                seg(x0, z0, x0, z1)
-                seg(x0, z0, x1, z0)
-            elif ch == "W":
-                seg(x0, z1, x0 + width * 0.2, z0)
-                seg(x0 + width * 0.2, z0, xm, zm)
-                seg(xm, zm, x0 + width * 0.8, z0)
-                seg(x0 + width * 0.8, z0, x1, z1)
-            x += width + gap
 
     # -------------------------------------------------- optional aux actors
     def _spawn_cones_around_officer(self) -> None:
