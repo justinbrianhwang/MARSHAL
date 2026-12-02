@@ -1,0 +1,13 @@
+{
+ "_doc": "Frozen Stage-4 replication (replication/run_rep.sh): 144 live + 27 replay episodes.",
+ "systems": ["pid", "neat", "vlm"], "scenarios": ["gs_stop", "gs_occlusion", "gs_stop_proceed", "gs_proceed"],
+ "seeds": [301, 302, 303], "no_officer_scenarios": [], "area_grade_scenarios": ["gs_stop"],
+ "arms": {
+  "S3": {"conditions": "C", "source": "observed", "controller": "c2_stage3.framework.controller_s3:FrameworkControllerS3", "recognizer": "c2_stage3/configs/RECOGNISER_V6_FROZEN.json"},
+  "C4": {"conditions": "C", "source": "observed", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4", "recognizer": "c2_stage4/configs/RECOGNISER_V7_DEV_P4_STAGE3.json", "policy": "stage3"},
+  "D4": {"conditions": "C", "source": "observed", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4", "recognizer": "c2_stage4/configs/RECOGNISER_V7_DEV_P4_FEASIBILITY.json", "policy": "feasibility"},
+  "N4": {"conditions": "C", "source": "observed", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4", "recognizer": "c2_stage4/configs/RECOGNISER_V7_DEV_P4_NONE.json", "policy": "none"},
+  "R9": {"conditions": ["C", "D", "E"], "source": "replay", "controller": "c2_stage3.framework.controller_s3:FrameworkControllerS3", "scenarios": ["gs_stop", "gs_stop_proceed", "gs_occlusion"], "seeds": [201],
+         "recognizer": "{\"replay_root\": \"c2_stage4/e4/pilot4/C4\", \"replay_condition\": \"C\", \"pace_realtime\": true}"}
+ }
+}

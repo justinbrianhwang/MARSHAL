@@ -1,0 +1,9 @@
+{
+ "_doc": "Post-audit P1 section-12 pilot: precaution creep floor 1.5 m/s (as frozen) vs 0, both with rgb_fix (postaudit/p1/run_p1_floor.sh).",
+ "systems": ["pid"], "scenarios": ["gs_stop", "gs_occlusion", "gs_proceed", "gs_civilian", "gs_absent"], "seeds": [931, 932],
+ "no_officer_scenarios": ["gs_absent"], "area_grade_scenarios": ["gs_stop"],
+ "arms": {
+  "D4R":  {"conditions": "C", "source": "observed", "controller": "c2_stage4.postaudit.framework.controller_pa:FrameworkControllerPA", "recognizer": "c2_stage4/postaudit/configs/RECOGNISER_V7_DEV_P4_FEASIBILITY_RGB.json", "policy": "feasibility"},
+  "D4R0": {"conditions": "C", "source": "observed", "controller": "c2_stage4.postaudit.framework.controller_pa:FrameworkControllerPA", "recognizer": "c2_stage4/postaudit/configs/RECOGNISER_V7_DEV_P4_FEASIBILITY_RGB_FLOOR0.json", "policy": "feasibility"}
+ }
+}

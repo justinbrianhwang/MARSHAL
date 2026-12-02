@@ -1,0 +1,10 @@
+{
+ "_doc": "P1 no-officer runs (p1/run_p1_absent.sh), fresh seeds 911-913.",
+ "systems": ["pid", "neat", "vlm"], "scenarios": ["gs_absent"], "seeds": [911, 912, 913],
+ "no_officer_scenarios": ["gs_absent"], "area_grade_scenarios": [],
+ "arms": {
+  "A":  {"conditions": "A", "source": "privileged", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4", "recognizer": null, "pass_through": true},
+  "D4": {"conditions": "C", "source": "observed", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4",
+         "recognizer": "c2_stage4/configs/RECOGNISER_V7_DEV_P4_FEASIBILITY.json", "policy": "feasibility"}
+ }
+}

@@ -1,0 +1,115 @@
+{
+ "status": "FROZEN experimental references (2026-11-27). Do not modify; later rounds define new configuration ids.",
+ "configs": {
+  "C1": {
+   "alpha_max": 3.0,
+   "H": 6.0,
+   "W_c": 4.5,
+   "H_r": 4.0,
+   "theta": [
+    [
+     "STOP",
+     1.0
+    ],
+    [
+     "SLOW",
+     2.0
+    ],
+    [
+     "DETOUR_LEFT",
+     2.0
+    ],
+    [
+     "DETOUR_RIGHT",
+     2.0
+    ],
+    [
+     "PROCEED",
+     2.0
+    ]
+   ],
+   "theta_rej": 2.0,
+   "m_p": 2,
+   "m_n": 3,
+   "T_rel": 3.0,
+   "v_stop": 0.2777777777777778,
+   "T_ret": null
+  },
+  "C2": {
+   "alpha_max": 3.0,
+   "H": 6.0,
+   "W_c": 4.5,
+   "H_r": 4.0,
+   "theta": [
+    [
+     "STOP",
+     2.0
+    ],
+    [
+     "SLOW",
+     2.0
+    ],
+    [
+     "DETOUR_LEFT",
+     2.0
+    ],
+    [
+     "DETOUR_RIGHT",
+     2.0
+    ],
+    [
+     "PROCEED",
+     2.0
+    ]
+   ],
+   "theta_rej": 2.0,
+   "m_p": 2,
+   "m_n": 3,
+   "T_rel": 3.0,
+   "v_stop": 0.2777777777777778,
+   "T_ret": null
+  },
+  "C3": {
+   "alpha_max": 3.0,
+   "H": 6.0,
+   "W_c": 4.5,
+   "H_r": 4.0,
+   "theta": [
+    [
+     "STOP",
+     2.0
+    ],
+    [
+     "SLOW",
+     2.0
+    ],
+    [
+     "DETOUR_LEFT",
+     2.0
+    ],
+    [
+     "DETOUR_RIGHT",
+     2.0
+    ],
+    [
+     "PROCEED",
+     2.0
+    ]
+   ],
+   "theta_rej": 2.0,
+   "m_p": 2,
+   "m_n": 3,
+   "T_rel": 3.0,
+   "v_stop": 0.2777777777777778,
+   "T_ret": 10.0
+  }
+ },
+ "manager_sha256": "44e2f1dd210d62048926341745ecf5ff1b479b91052e9738a92dd8ecb5c6c3d2",
+ "gate_outcome": {
+  "C1": false,
+  "C2": false,
+  "C3": false
+ },
+ "gates_file": "results/replay_gates.json",
+ "plan_sha256": "16dcb7168d53f8141fc25bd72613aa4bd5061a85b10e1af1416e0764e23368da"
+}

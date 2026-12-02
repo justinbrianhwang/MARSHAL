@@ -1,0 +1,11 @@
+{
+ "_doc": "Post-audit P1 closed-loop pilot (postaudit/p1/run_p1_pa.sh).",
+ "systems": ["pid"], "scenarios": ["gs_absent", "gs_civilian", "gs_proceed", "gs_adjacent_visible", "gs_stop"],
+ "seeds": [921, 922], "no_officer_scenarios": ["gs_absent"], "area_grade_scenarios": ["gs_stop"],
+ "arms": {
+  "A":   {"conditions": "A", "source": "privileged", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4", "recognizer": null, "pass_through": true},
+  "SH":  {"conditions": "C", "source": "observed", "controller": "c2_stage4.postaudit.framework.controller_pa:FrameworkControllerPA", "recognizer": "c2_stage4/postaudit/configs/RECOGNISER_V7_DEV_P4_FEASIBILITY_SHADOW.json", "policy": "feasibility", "pass_through": "control"},
+  "D4":  {"conditions": "C", "source": "observed", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4", "recognizer": "c2_stage4/configs/RECOGNISER_V7_DEV_P4_FEASIBILITY.json", "policy": "feasibility"},
+  "D4R": {"conditions": "C", "source": "observed", "controller": "c2_stage4.postaudit.framework.controller_pa:FrameworkControllerPA", "recognizer": "c2_stage4/postaudit/configs/RECOGNISER_V7_DEV_P4_FEASIBILITY_RGB.json", "policy": "feasibility"}
+ }
+}

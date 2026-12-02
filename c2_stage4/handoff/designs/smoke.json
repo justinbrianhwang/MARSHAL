@@ -1,0 +1,10 @@
+{
+ "_doc": "Minimal driving check (smoke.sh). Seeds are set with --seeds.",
+ "systems": ["pid"], "scenarios": ["gs_stop", "gs_absent"], "seeds": [904],
+ "no_officer_scenarios": ["gs_absent"], "area_grade_scenarios": ["gs_stop"],
+ "arms": {
+  "A":  {"conditions": "A", "source": "privileged", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4", "recognizer": null, "pass_through": true},
+  "D4": {"conditions": "C", "source": "observed", "controller": "c2_stage4.framework.controller_s4:FrameworkControllerS4",
+         "recognizer": "c2_stage4/configs/RECOGNISER_V7_DEV_P4_FEASIBILITY.json", "policy": "feasibility"}
+ }
+}
