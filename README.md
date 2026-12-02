@@ -100,6 +100,52 @@ via the condition-retention protocol below).
 
 ---
 
+## Authority-directive module and Stage-4 reproduction (branch `c2/reproduction-handoff-20261203`)
+
+This branch adds the code of the authority-directive experiments to the benchmark. It is based on commit `6a4c168`, from which the experiment workspace was copied, so the frozen experiment code is reproduced exactly. Later changes on `main` are not included.
+
+**Research overview.** MARSHAL studies *authority-aware* driving: whether a driving system obeys a traffic officer's hand directive when it conflicts with the usual rules. The work has two contributions.
+- **Contribution 1: reference-based behavioural evaluation.** It grades the recorded trajectory against scenario-specific references: hard safety, the directive's spatial constraint, the timing and quality of the response, and the partial response. It is the evaluation side of this repository: the scorer, the region evaluator and the reference classes; see [`c2_stage4/p2/C1_METHOD.md`](c2_stage4/p2/C1_METHOD.md). The GREEN STOP stop-line rule of the region evaluator is a proposal pending review.
+- **Contribution 2: gesture-guided intervention on unmodified driving systems. It is under investigation; its contribution is not established.** A camera-only module recognises the officer, keeps a directive state, and bounds the driving system's control (brake = max, throttle can only decrease, steering untouched).
+  - A comparison on identical recognition input found no advantage of its decision logic over simple persistence rules.
+  - Its measured effects come from recognition and the precautionary control.
+  - See [`c2_stage4/p2/C2_METHOD.md`](c2_stage4/p2/C2_METHOD.md) and [`c2_stage4/postaudit/p2/C2_DECISION_METHOD.md`](c2_stage4/postaudit/p2/C2_DECISION_METHOD.md).
+
+**Architecture**, with the tick-level wiring and code locations in [`c2_stage4/handoff/C2_RUNTIME.md`](c2_stage4/handoff/C2_RUNTIME.md):
+1. dash camera → person detector, tracker, pose, temporal gesture net and a hosted vision-language check of authority and addressee;
+2. → directive-state manager;
+3. → Reactive Control on the driving system's control;
+4. → simulator.
+
+**Systems used in the experiments:** PID, NEAT and a Qwen2.5-VL driving system. Plan patching and the selector ran only in recorded-stream replays, not in the live runs.
+
+**Quick start (reproduction):**
+1. Clone this branch into a folder named `MARSHAL_c2_exp_wt`.
+2. Run `python c2_stage4/handoff/setup_sibling_layout.py --carla-root <CARLA 0.9.16>`. It creates the sibling folders the code expects, hash-checked against the experiment's files.
+3. Follow [`c2_stage4/handoff/REPRODUCE.md`](c2_stage4/handoff/REPRODUCE.md).
+
+The guide has three paths:
+- **A:** re-analysis of the recorded logs;
+- **B:** a minimal closed-loop check;
+- **C:** the full Stage-4 replication.
+
+The recorded logs, model checkpoints and the complete package are distributed separately (Google Drive), not in Git.
+
+**Frozen vs later code:**
+- **Frozen:** every file listed in `c2_stage4/replication/FREEZE_SHA256.txt`, plus the runner and the recogniser configs, are the exact files of the Stage-4 replication. `.gitattributes` checks these trees out with the experiment's line endings, so the hashes hold on every platform.
+- **Later, unused by any reported Stage-4 result:** `c2_stage4/postaudit/` adds a shadow-only arm, a colour-order fix, a precaution-floor switch and a decision-rule testbed.
+
+**Current limitations** (details: [`c2_stage4/erratum/STAGE4_ERRATUM_20261202.md`](c2_stage4/erratum/STAGE4_ERRATUM_20261202.md), [`REPRODUCE.md` §9](c2_stage4/handoff/REPRODUCE.md)):
+- Arm N4 is not a no-intervention arm.
+- The recognition input of every reported run had red and blue swapped.
+- The new braking policy alone has no significant effect.
+- Strict compliance is 0/27 in every arm.
+- Civilian and adjacent-lane directives are accepted, and a false authority reading occasionally occurs with no officer.
+- The hosted model revision is not pinned.
+- Reproduction was verified on one machine only, not on another computer or by an external collaborator.
+
+---
+
 ## Why MARSHAL — prior benchmarks vs MARSHAL
 
 Existing autonomous-driving benchmarks largely evaluate *driving competence* —
@@ -1734,6 +1780,12 @@ reports/marshal_score/       # MARSHAL Score candidate: scorer, tests, per-episo
 reports/green_stop_approach/ # GREEN STOP approach-protocol candidate: runs, failure analysis
 reports/scoring_consistency/ # cross-scenario consistency of the official scores
 results/                     # committed scoreboards
+c2/                          # authority-directive module, stages 1-2 base: adapters, directive manager, recognition
+c2_stage2/ c2_stage3/        # observed-source framework, recognition channels, frozen recognisers, analysis
+c2_stage4/                   # Stage-4 framework, runner, configs, replication analysis, reproduction tools
+  handoff/                   #   REPRODUCE.md, validator, checked runner, setup / restore / fetch scripts, tests
+  postaudit/                 #   later additions: shadow-only arm, colour fix, decision-rule testbed, tests
+sibling_layout/              # evaluator and client code the runtime loads from sibling folders (see setup script)
 ```
 
 ---
