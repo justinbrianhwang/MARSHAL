@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import sys
 
+import numpy as np
 import pytest
 
 from marshal_bench.controllers.vlm_model import VLMController, _MockBackend
@@ -253,13 +254,13 @@ def test_vlm_trace_values_and_query_summary_follow_active_decision():
     first = controller.step({
         "sim_time": 0.0,
         "ego_speed": 0.0,
-        "image": "frame",
+        "image": np.zeros((8, 8, 3), dtype=np.uint8),  # the controller encodes real frames
         "tl_state": "Green",
     }, 0.05)
     second = controller.step({
         "sim_time": 2.0,
         "ego_speed": 1.0,
-        "image": "frame",
+        "image": np.zeros((8, 8, 3), dtype=np.uint8),  # the controller encodes real frames
         "tl_state": "Green",
     }, 0.05)
     controller.teardown()
