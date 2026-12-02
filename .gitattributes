@@ -1,18 +1,10 @@
-# Frozen experiment trees are checked out with the experiment's CRLF line endings on every platform, so the
-# recorded SHA-256 hashes hold (c2_stage4/replication/FREEZE_SHA256.txt; the area-0.8 evaluator's import-time
-# check of area_eval.py). Git stores them normalised (LF) as usual.
-c2/** text eol=crlf
-c2_stage2/** text eol=crlf
-c2_stage3/** text eol=crlf
-c2_stage4/** text eol=crlf
-sibling_layout/** text eol=crlf
-# Shell scripts run under POSIX sh on every platform
+# Frozen experiment trees are stored and checked out byte-for-byte (no line-ending conversion), so the recorded
+# SHA-256 hashes hold on every platform (c2_stage4/replication/FREEZE_SHA256.txt; the area-0.8 evaluator's
+# import-time check of area_eval.py). The files keep the endings they had in the experiment workspace (mostly CRLF).
+c2/** -text
+c2_stage2/** -text
+c2_stage3/** -text
+c2_stage4/** -text
+sibling_layout/** -text
+# Shell scripts run under POSIX sh on every platform (later lines take precedence)
 *.sh text eol=lf
-# Binary types (later lines take precedence)
-*.png binary
-*.jpg binary
-*.gif binary
-*.mp4 binary
-*.pt binary
-*.pkl binary
-*.npz binary
