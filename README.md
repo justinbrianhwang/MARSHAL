@@ -106,7 +106,7 @@ This branch adds the code of the authority-directive experiments to the benchmar
 
 **Research overview.** MARSHAL studies *authority-aware* driving: whether a driving system obeys a traffic officer's hand directive when it conflicts with the usual rules. The work has two contributions.
 - **Contribution 1: reference-based behavioural evaluation.** It grades the recorded trajectory against scenario-specific references: hard safety, the directive's spatial constraint, the timing and quality of the response, and the partial response. It is the evaluation side of this repository: the scorer, the region evaluator and the reference classes; see [`c2_stage4/p2/C1_METHOD.md`](c2_stage4/p2/C1_METHOD.md). The GREEN STOP stop-line rule of the region evaluator is a proposal pending review.
-- **Contribution 2: gesture-guided intervention on unmodified driving systems. It is under investigation; its contribution is not established.** A camera-only module recognises the officer, keeps a directive state, and bounds the driving system's control (brake = max, throttle can only decrease, steering untouched).
+- **Contribution 2: gesture-guided intervention on unmodified driving systems. It is under investigation; its contribution is not established.** A camera-based directive recogniser, plus a control wrapper that uses the road map and the vehicle's own state (speed, pose; the stopping boundary comes from the map, not from perception), recognises the officer, keeps a directive state, and bounds the driving system's control (brake = max, throttle can only decrease, steering untouched).
   - A comparison on identical recognition input found no advantage of its decision logic over simple persistence rules.
   - Its measured effects come from recognition and the precautionary control.
   - See [`c2_stage4/p2/C2_METHOD.md`](c2_stage4/p2/C2_METHOD.md) and [`c2_stage4/postaudit/p2/C2_DECISION_METHOD.md`](c2_stage4/postaudit/p2/C2_DECISION_METHOD.md).
@@ -127,7 +127,7 @@ This branch adds the code of the authority-directive experiments to the benchmar
 The guide has three paths:
 - **A:** re-analysis of the recorded logs;
 - **B:** a minimal closed-loop check;
-- **C:** the full Stage-4 replication.
+- **C:** a best-effort rerun of the full Stage-4 replication (the hosted model revision is not pinned, so it is not an exact re-execution).
 
 The recorded logs, model checkpoints and the complete package are distributed separately (Google Drive), not in Git.
 

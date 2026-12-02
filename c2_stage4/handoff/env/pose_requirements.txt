@@ -28,7 +28,6 @@ ml_dtypes==0.5.4
 nest-asyncio2==1.7.2
 numpy==1.26.4
 opencv-contrib-python==4.11.0.86
-opencv-python==4.13.0.92
 opt_einsum==3.4.0
 parso==0.8.7
 pillow==12.1.1

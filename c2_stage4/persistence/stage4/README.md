@@ -59,7 +59,7 @@ manager step. Truth fields (`officer_*`) are used only after replay for scoring.
 Run from the repository root:
 
 ```text
-C:/Users/sunju/miniconda3/envs/transfuser_ui/python.exe c2_stage4/persistence/stream_eval.py <one-or-more-run-globs>
+$PY c2_stage4/persistence/stream_eval.py <one-or-more-run-globs>
 ```
 
 The script accepts the same episode layout for Stage-4 `s4_*` runs and ignores all non-`obs` records except logged

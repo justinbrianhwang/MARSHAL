@@ -1,0 +1,2 @@
+{"gesture_model": "c2_stage2/recog/frozen/gesture_model_runtime.pkl", "role_rule": "track_majority", "period_s": 0.5,
+ "window_s": 1.0, "role_period_s": 3.0, "pace_realtime": true}

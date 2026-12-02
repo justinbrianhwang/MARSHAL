@@ -8,7 +8,7 @@ There are three paths:
 |---|---|---|---|
 | **A. Re-analysis** | the runner Python environment (it needs the carla wheel and shapely); no simulator server, GPU or credential | regenerates every Stage-4 replication table and figure from the shipped episode logs, and compares them with the shipped tables | about 2–3 min |
 | **B. Minimal driving check** | CARLA 0.9.16, GPU, the pose environment, and a hosted-inference token for the framework arm | one system (PID), officer STOP and no officer, original model vs framework; runs through evaluation | 13 min 33 s measured (incl. a warm-up episode) |
-| **C. Full replication** | as B, plus the NEAT checkpoint | the 144 live + 27 replay episodes of the frozen replication | 7 h 29 min (2026-12-01, one machine) |
+| **C. Full rerun (best effort)** | as B, plus the NEAT checkpoint | the 144 live + 27 replay episodes of the frozen replication | 7 h 29 min (2026-12-01, one machine) |
 
 The minimal check (B) is a smoke test of the execution path. It is not evidence of performance or safety.
 
@@ -19,7 +19,7 @@ Contents:
 - [4. Local settings](#4-local-settings)
 - [5. Path A: re-analysis](#5-path-a-re-analysis-from-the-shipped-logs)
 - [6. Path B: minimal driving check](#6-path-b-minimal-driving-check)
-- [7. Path C: full replication](#7-path-c-full-replication)
+- [7. Path C: full rerun (best effort)](#7-path-c-full-rerun-best-effort)
 - [8. Outputs and how to read them](#8-outputs-and-how-to-read-them)
 - [9. Known issues](#9-known-issues-read-before-interpreting-results)
 
@@ -46,6 +46,7 @@ There are two equivalent sources. The code files are the same in both; the sync 
 - **The folder name `MARSHAL_c2_exp_wt` is required,** because several scripts resolve paths relative to it.
 - **`setup_sibling_layout.py`** creates `<PARENT>/MARSHAL_area_all/reports/...`, `<PARENT>/MARSHAL_pilot_wt/marshal_bench/` and the `Town03.xodr` map, and checks every file against the experiment's hashes. It writes code only; the shipped reference tables and logs used by path A come only with the Drive package (`c2_stage4/e4/...`, `c2_stage4/replication/*.csv`).
 - **Path A needs the Drive package's logs.** Paths B and C need only the code, the models of Section 3 and a CARLA install.
+- **Machine paths.** The frozen recogniser configs, the frozen Stage-2 records and the development and pilot scripts keep the absolute paths of the machine the experiments ran on (for example `pose_python`). They are left unchanged as provenance and so that the frozen hashes hold. `prepare_configs.py` (§4) writes local copies with your own pose Python; the guide's commands use `$PY` from `env.local.sh`.
 - **Line endings.** `.gitattributes` checks out the frozen trees with the experiment's CRLF endings on every platform, so `FREEZE_SHA256.txt` and the evaluator's import-time hash check hold. Shell scripts are checked out with LF.
 - **Model files.** The two trained recognition models (`c2_stage4/recog/models/gesture_net_dev.pt`, `c2_stage2/recog/frozen/gesture_model_runtime.pkl`) are not in Git. Copy them from the Drive package; their SHA-256 values are in Section 3.
 
@@ -75,13 +76,14 @@ conda create -y -p <ENVS>/runner python=3.12.13
 <ENVS>/runner/python -m pip install "$CARLA_ROOT/PythonAPI/carla/dist/carla-0.9.16-cp312-cp312-win_amd64.whl"
 #   wheel SHA-256 b4700a1cfff8a9bda1018a233b25045ce6e00a7b180b8bd0edea6366c3f7c9eb (the one used)
 conda create -y -p <ENVS>/pose python=3.10.20
-<ENVS>/pose/python -m pip install --no-deps -r c2_stage4/handoff/env/pose_requirements.txt
+<ENVS>/pose/python -m pip install -r c2_stage4/handoff/env/pose_requirements.txt
 ```
-- **The pose list needs `--no-deps`.** The working pose environment holds `opencv-python` 4.13.0.92 next to numpy 1.26.4, a combination pip's resolver rejects (`ResolutionImpossible`). The list is the complete package set, so installing it as-is reproduces that environment. `pip check` then reports only Jupyter tools missing their dependencies, which the pose sidecar does not use.
-- `runner_requirements.txt` and `pose_requirements.txt` are the pip freezes of the two environments used, with three changes:
+- **One OpenCV distribution.** The working pose environment had both `opencv-contrib-python` 4.11.0.86 and `opencv-python` 4.13.0.92 installed; both provide the `cv2` module, and the module actually imported was 4.11.0 (the contrib build that mediapipe requires). The list now keeps only `opencv-contrib-python==4.11.0.86`. Installed with pip's normal resolver into a new environment (user site-packages disabled), it gives `cv2` 4.11.0, mediapipe 0.10.21, numpy 1.26.4, a clean `pip check`, and a working pose estimator (2026-12-03).
+- `runner_requirements.txt` and `pose_requirements.txt` are the pip freezes of the two environments used, with four changes:
   - local build paths for `packaging` are replaced by the version number;
   - carla is installed from the CARLA install, as above;
   - `torch_scatter` is dropped, because only controllers this package does not run import it.
+  - the duplicate `opencv-python` 4.13.0.92 is dropped from the pose list (see above).
 - The full exports of the working environments are kept for reference (`*_conda_export.txt`, `*_pip_freeze.txt`).
 - The result of installing from these files on this machine, into new environments, is in `VERIFICATION_LOG.md` (post-audit section).
 
@@ -267,7 +269,9 @@ Regression tests for these checks: `c2_stage4/handoff/tests/test_smoke_eval.py` 
 
 **If an episode is INVALID.** The first episode after a simulator start can fail the scenario's own setup check, for example `gesture not rendered: crl_hand__R rotated only ...` or `approach_c2 scene mismatch`. The strict evaluator then marks it INVALID. Rerun the whole check with a new seed; this happened once (`VERIFICATION_LOG.md`, before the warm-up episode was added). A behavioural failure is different: it is a valid episode with a FAIL verdict, and it is never rerun.
 
-## 7. Path C: full replication
+## 7. Path C: full rerun (best effort)
+
+- **Not an exact re-execution.** Local code, configurations and models are frozen and hash-checked, but the hosted Qwen2.5-VL-72B model is called by name without a pinned revision, so a rerun may get a different model build. Equality with the reported recognition stream therefore cannot be established; the recorded replies support re-analysis (path A) only.
 
 ```
 . c2_stage4/handoff/env.local.sh
@@ -295,7 +299,7 @@ $PY c2_stage4/handoff/smoke_eval.py $REP_OUT/S3 $REP_OUT/C4 $REP_OUT/D4 $REP_OUT
 - **Behaviour failures are never rerun.**
 - **The shipped replication** was run on 2026-12-01 with the earlier version of these scripts (`c2_stage4/postaudit/history/run_rep_v1_20261202.sh`), into `c2_stage4/e4/rep`.
   - Its 171 episodes pass the current validator: 98,999 ticks, all matched, 0 mismatches (`c2_stage4/postaudit/revalidation/`).
-- **Re-execution status:** the full replication was not re-executed for this guide. The 2026-12-01 execution is the one reported.
+- **Re-execution status:** the full rerun was not executed for this guide. The 2026-12-01 execution is the one reported.
 
 ## 8. Outputs and how to read them
 

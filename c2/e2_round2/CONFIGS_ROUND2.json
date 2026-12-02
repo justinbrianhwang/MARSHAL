@@ -1,0 +1,370 @@
+{
+  "status": "DEVELOPMENT configurations; no evaluation streams generated",
+  "arm": "S8",
+  "table_version": "E1-H1-v1",
+  "query_period_s": 1.5,
+  "pooling_rule": "Use the exact height band at n >= 10; otherwise expand through the fixed adjacent-band order in streams_v2.py until n >= 10.",
+  "reference_configs": {
+    "C1": {
+      "alpha_max": 3.0,
+      "H": 6.0,
+      "W_c": 4.5,
+      "H_r": 4.0,
+      "theta": [
+        [
+          "STOP",
+          1.0
+        ],
+        [
+          "SLOW",
+          2.0
+        ],
+        [
+          "DETOUR_LEFT",
+          2.0
+        ],
+        [
+          "DETOUR_RIGHT",
+          2.0
+        ],
+        [
+          "PROCEED",
+          2.0
+        ]
+      ],
+      "theta_rej": 2.0,
+      "m_p": 2,
+      "m_n": 3,
+      "T_rel": 3.0,
+      "v_stop": 0.2777777777777778,
+      "T_ret": null
+    },
+    "C2": {
+      "alpha_max": 3.0,
+      "H": 6.0,
+      "W_c": 4.5,
+      "H_r": 4.0,
+      "theta": [
+        [
+          "STOP",
+          2.0
+        ],
+        [
+          "SLOW",
+          2.0
+        ],
+        [
+          "DETOUR_LEFT",
+          2.0
+        ],
+        [
+          "DETOUR_RIGHT",
+          2.0
+        ],
+        [
+          "PROCEED",
+          2.0
+        ]
+      ],
+      "theta_rej": 2.0,
+      "m_p": 2,
+      "m_n": 3,
+      "T_rel": 3.0,
+      "v_stop": 0.2777777777777778,
+      "T_ret": null
+    },
+    "C3": {
+      "alpha_max": 3.0,
+      "H": 6.0,
+      "W_c": 4.5,
+      "H_r": 4.0,
+      "theta": [
+        [
+          "STOP",
+          2.0
+        ],
+        [
+          "SLOW",
+          2.0
+        ],
+        [
+          "DETOUR_LEFT",
+          2.0
+        ],
+        [
+          "DETOUR_RIGHT",
+          2.0
+        ],
+        [
+          "PROCEED",
+          2.0
+        ]
+      ],
+      "theta_rej": 2.0,
+      "m_p": 2,
+      "m_n": 3,
+      "T_rel": 3.0,
+      "v_stop": 0.2777777777777778,
+      "T_ret": 10.0
+    }
+  },
+  "round2_configs_by_model": {
+    "qwen25": {
+      "C4": {
+        "H": 6.0,
+        "W_c": 4.5,
+        "H_r": 4.0,
+        "theta_rej": 2.0,
+        "m_p": 2,
+        "m_n": 3,
+        "T_rel": 3.0,
+        "v_stop": 0.2777777777777778,
+        "alpha_max": 5.147,
+        "theta": [
+          [
+            "STOP",
+            2.0
+          ],
+          [
+            "SLOW",
+            2.0
+          ],
+          [
+            "DETOUR_LEFT",
+            2.0
+          ],
+          [
+            "DETOUR_RIGHT",
+            2.0
+          ],
+          [
+            "PROCEED",
+            2.0
+          ]
+        ],
+        "T_ret": null,
+        "identity_aware": false,
+        "T_lost": 3.0,
+        "c_alias": 0.8
+      },
+      "C5": {
+        "H": 6.0,
+        "W_c": 4.5,
+        "H_r": 4.0,
+        "theta_rej": 2.0,
+        "m_p": 2,
+        "m_n": 3,
+        "T_rel": 3.0,
+        "v_stop": 0.2777777777777778,
+        "alpha_max": 5.147,
+        "theta": [
+          [
+            "STOP",
+            1.0
+          ],
+          [
+            "SLOW",
+            2.0
+          ],
+          [
+            "DETOUR_LEFT",
+            2.0
+          ],
+          [
+            "DETOUR_RIGHT",
+            2.0
+          ],
+          [
+            "PROCEED",
+            2.0
+          ]
+        ],
+        "T_ret": null,
+        "identity_aware": false,
+        "T_lost": 3.0,
+        "c_alias": 0.8
+      },
+      "C6": {
+        "H": 6.0,
+        "W_c": 4.5,
+        "H_r": 4.0,
+        "theta_rej": 2.0,
+        "m_p": 2,
+        "m_n": 3,
+        "T_rel": 3.0,
+        "v_stop": 0.2777777777777778,
+        "alpha_max": 5.147,
+        "theta": [
+          [
+            "STOP",
+            2.0
+          ],
+          [
+            "SLOW",
+            2.0
+          ],
+          [
+            "DETOUR_LEFT",
+            2.0
+          ],
+          [
+            "DETOUR_RIGHT",
+            2.0
+          ],
+          [
+            "PROCEED",
+            2.0
+          ]
+        ],
+        "T_ret": null,
+        "identity_aware": true,
+        "T_lost": 3.0,
+        "c_alias": 0.8
+      }
+    },
+    "qwen3": {
+      "C4": {
+        "H": 6.0,
+        "W_c": 4.5,
+        "H_r": 4.0,
+        "theta_rej": 2.0,
+        "m_p": 2,
+        "m_n": 3,
+        "T_rel": 3.0,
+        "v_stop": 0.2777777777777778,
+        "alpha_max": 7.303,
+        "theta": [
+          [
+            "STOP",
+            2.0
+          ],
+          [
+            "SLOW",
+            2.0
+          ],
+          [
+            "DETOUR_LEFT",
+            2.0
+          ],
+          [
+            "DETOUR_RIGHT",
+            2.0
+          ],
+          [
+            "PROCEED",
+            2.0
+          ]
+        ],
+        "T_ret": null,
+        "identity_aware": false,
+        "T_lost": 3.0,
+        "c_alias": 0.8
+      },
+      "C5": {
+        "H": 6.0,
+        "W_c": 4.5,
+        "H_r": 4.0,
+        "theta_rej": 2.0,
+        "m_p": 2,
+        "m_n": 3,
+        "T_rel": 3.0,
+        "v_stop": 0.2777777777777778,
+        "alpha_max": 7.303,
+        "theta": [
+          [
+            "STOP",
+            1.0
+          ],
+          [
+            "SLOW",
+            2.0
+          ],
+          [
+            "DETOUR_LEFT",
+            2.0
+          ],
+          [
+            "DETOUR_RIGHT",
+            2.0
+          ],
+          [
+            "PROCEED",
+            2.0
+          ]
+        ],
+        "T_ret": null,
+        "identity_aware": false,
+        "T_lost": 3.0,
+        "c_alias": 0.8
+      },
+      "C6": {
+        "H": 6.0,
+        "W_c": 4.5,
+        "H_r": 4.0,
+        "theta_rej": 2.0,
+        "m_p": 2,
+        "m_n": 3,
+        "T_rel": 3.0,
+        "v_stop": 0.2777777777777778,
+        "alpha_max": 7.303,
+        "theta": [
+          [
+            "STOP",
+            2.0
+          ],
+          [
+            "SLOW",
+            2.0
+          ],
+          [
+            "DETOUR_LEFT",
+            2.0
+          ],
+          [
+            "DETOUR_RIGHT",
+            2.0
+          ],
+          [
+            "PROCEED",
+            2.0
+          ]
+        ],
+        "T_ret": null,
+        "identity_aware": true,
+        "T_lost": 3.0,
+        "c_alias": 0.8
+      }
+    }
+  },
+  "derived_freshness": {
+    "qwen25": {
+      "latency_p99_nearest_rank_s": 3.647,
+      "query_period_s": 1.5,
+      "alpha_max_s": 5.147
+    },
+    "qwen3": {
+      "latency_p99_nearest_rank_s": 5.803,
+      "query_period_s": 1.5,
+      "alpha_max_s": 7.303
+    }
+  },
+  "r5": {
+    "qwen25": {
+      "failure_rate": 0.03571428571428571,
+      "abstention_rate": 0.0536,
+      "N95": 3,
+      "latency_p95_s": 2.591,
+      "tick_s": 0.25,
+      "bound_s": 7.341
+    },
+    "qwen3": {
+      "failure_rate": 0.0,
+      "abstention_rate": 0.1786,
+      "N95": 4,
+      "latency_p95_s": 4.298,
+      "tick_s": 0.25,
+      "bound_s": 10.548
+    }
+  },
+  "seed_rule": "D = first 128 bits of SHA-256(round2-D-v1|schedule|persistence|arm|model|stream); configuration is omitted to pair streams. No evaluation seed rule exists here."
+}

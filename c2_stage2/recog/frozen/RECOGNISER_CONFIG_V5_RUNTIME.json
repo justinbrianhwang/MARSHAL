@@ -1,0 +1,13 @@
+{
+ "gesture_model": "c2_stage2/recog/frozen/gesture_model_runtime.pkl",
+ "role_rule": "track_majority",
+ "period_s": 0.5,
+ "window_s": 1.0,
+ "role_period_s": 3.0,
+ "role_workers": 8,
+ "parallel_role_calls": true,
+ "role_last_k": 0,
+ "role_max_age_s": 9.0,
+ "pace_realtime": true,
+ "pose_python": "C:/Users/sunju/miniconda3/envs/naruto/python.exe"
+}

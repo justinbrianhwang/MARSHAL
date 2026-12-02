@@ -32,7 +32,7 @@ Stage 1–3 artefacts are read-only:
 ## Reproduce
 
 All commands run from the worktree root (`MARSHAL_c2_exp_wt`).
-- `P` is the runner environment: `/c/Users/sunju/miniconda3/envs/transfuser_ui/python.exe`.
+- `P` is the runner environment: the Python of the runner environment (`PY` in `c2_stage4/handoff/env.local.sh`).
 - The pose sidecar uses the `naruto` environment, set in the configs.
 
 1. **Tests:**

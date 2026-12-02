@@ -1,0 +1,10 @@
+{
+ "h_min": 100.0,
+ "valid_min": 0.5,
+ "s_move": 0.18,
+ "x_ext": 1.1,
+ "s_ext": 0.08,
+ "y_raise": 0.3,
+ "x_fwd": 0.25,
+ "image_left_is": "DETOUR_RIGHT"
+}
