@@ -50,6 +50,37 @@ def walker_id(blueprint_id: Optional[str]) -> Optional[str]:
     return blueprint_id
 
 
+def _lift_walker_spawns() -> None:
+    """CARLA 1.0 walker capsules sit lower than in 0.9.16: an adult placed at the 0.9.16 height (+0.6 m over the
+    waypoint) collides with the ground and try_spawn_actor returns None. Retry a refused walker spawn 0.3/0.6/0.9 m
+    higher (the walker settles to the ground). Installed once on carla.World so every caller gets it."""
+    try:
+        import carla
+    except ImportError:
+        return
+    orig = carla.World.try_spawn_actor
+    if getattr(orig, "_marshal_lift", False):
+        return
+
+    def try_spawn_actor(self, blueprint, transform, *args, **kwargs):
+        actor = orig(self, blueprint, transform, *args, **kwargs)
+        if actor is None and str(getattr(blueprint, "id", "")).startswith("walker."):
+            loc = transform.location
+            for dz in (0.3, 0.6, 0.9):
+                lifted = carla.Transform(carla.Location(loc.x, loc.y, loc.z + dz), transform.rotation)
+                actor = orig(self, blueprint, lifted, *args, **kwargs)
+                if actor is not None:
+                    break
+        return actor
+
+    try_spawn_actor._marshal_lift = True
+    carla.World.try_spawn_actor = try_spawn_actor
+
+
+if carla_major() >= 1:
+    _lift_walker_spawns()
+
+
 # ---------------------------------------------------------------------------
 # Import carla, with fallback to the wheel shipped in PythonAPI/carla/dist/
 # ---------------------------------------------------------------------------
