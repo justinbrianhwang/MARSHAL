@@ -504,7 +504,10 @@ class InterFuserController(EpisodeController):
             bp.set_attribute("fov", str(fov))
             if self.sensor_profile == "leaderboard":
                 for key, value in _LEADERBOARD_CAMERA_ATTRS.items():
-                    bp.set_attribute(key, value)
+                    if bp.has_attribute(key):  # CARLA 1.0 dropped the chromatic_aberration_* attributes
+                        bp.set_attribute(key, value)
+                    else:
+                        log.warning("camera attribute %s not available on this CARLA; skipped", key)
             if bp.has_attribute("sensor_tick"):
                 bp.set_attribute("sensor_tick", str(self.sim_dt))
             camera = world.spawn_actor(
@@ -518,7 +521,10 @@ class InterFuserController(EpisodeController):
         lidar_bp = bp_lib.find("sensor.lidar.ray_cast")
         if self.sensor_profile == "leaderboard":
             for key, value in _LEADERBOARD_LIDAR_ATTRS.items():
-                lidar_bp.set_attribute(key, value)
+                if lidar_bp.has_attribute(key):
+                    lidar_bp.set_attribute(key, value)
+                else:
+                    log.warning("lidar attribute %s not available on this CARLA; skipped", key)
         if lidar_bp.has_attribute("sensor_tick"):
             lidar_bp.set_attribute("sensor_tick", str(self.sim_dt))
         lidar = world.spawn_actor(

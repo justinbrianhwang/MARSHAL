@@ -246,7 +246,7 @@ def main() -> int:
     client.set_timeout(120.0)
     world = client.get_world()
     map_name = world.get_map().name
-    if map_name.rsplit("/", 1)[-1].lower() != "town03":
+    if map_name.rsplit("/", 1)[-1].lower() not in ("town03", "town03_opt"):
         raise SystemExit(f"CARLA is on {map_name!r}, expected Town03. Not loading maps.")
     os.makedirs(OUT_ROOT, exist_ok=True)
     rows: List[Dict[str, Any]] = []

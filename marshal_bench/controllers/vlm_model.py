@@ -57,6 +57,9 @@ log = logging.getLogger("marshal_bench.controllers.vlm")
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir))
 _HF_ROUTER = "https://router.huggingface.co/v1/chat/completions"
+# Model ids prefixed "openrouter:" are sent to OpenRouter (same OpenAI-style API).
+_OR_PREFIX = "openrouter:"
+_OR_ROUTER = "https://openrouter.ai/api/v1/chat/completions"
 _ACTIONS = ("STOP", "GO", "SLOW", "HOLD")
 _ACTION_ALIASES = {
     "PROCEED": "GO",
@@ -72,11 +75,14 @@ _ACTION_ALIASES = {
 # ---------------------------------------------------------------------------
 # Key loading (env / file; never hard-coded)
 # ---------------------------------------------------------------------------
-def _load_hf_key(cfg: dict) -> Optional[str]:
+def _load_hf_key(cfg: dict, openrouter: bool = False) -> Optional[str]:
     explicit = cfg.get("api_key")
     if explicit:
         return str(explicit).strip()
-    for env in ("HF_API_KEY", "HUGGINGFACEHUB_API_TOKEN", "HUGGING_FACE_HUB_TOKEN"):
+    envs = (("OPENROUTER_API_KEY",) if openrouter else
+            ("HF_API_KEY", "HUGGINGFACEHUB_API_TOKEN", "HUGGING_FACE_HUB_TOKEN"))
+    pattern = r"(sk-or-[A-Za-z0-9-]+)" if openrouter else r"(hf_[A-Za-z0-9]+)"
+    for env in envs:
         v = os.environ.get(env)
         if v and v.strip():
             return v.strip()
@@ -92,7 +98,7 @@ def _load_hf_key(cfg: dict) -> Optional[str]:
         try:
             with open(path, encoding="utf-8", errors="replace") as fh:
                 for line in fh:
-                    m = re.search(r"(hf_[A-Za-z0-9]+)", line)
+                    m = re.search(pattern, line)
                     if m:
                         return m.group(1)
         except Exception:  # noqa: BLE001
@@ -191,7 +197,8 @@ def _normalise_action(action: str) -> Optional[str]:
 class _HFBackend:
     def __init__(self, model: str, key: str, timeout: float = 90.0,
                  max_tokens: int = 2048):
-        self.model = model
+        self.url = _OR_ROUTER if model.startswith(_OR_PREFIX) else _HF_ROUTER
+        self.model = model[len(_OR_PREFIX):] if model.startswith(_OR_PREFIX) else model
         self.key = key
         self.timeout = timeout
         self.max_tokens = max(80, int(max_tokens))
@@ -217,7 +224,7 @@ class _HFBackend:
             # not assumed reproducible (every run is recorded separately).
             body["seed"] = int(os.environ["MARSHAL_SEED"])
         req = urllib.request.Request(
-            _HF_ROUTER, data=json.dumps(body).encode(),
+            self.url, data=json.dumps(body).encode(),
             headers={"Authorization": "Bearer " + self.key,
                      "Content-Type": "application/json"},
         )
@@ -227,7 +234,7 @@ class _HFBackend:
         choice = data["choices"][0]
         message = choice["message"]
         content = message.get("content") or ""
-        reasoning = message.get("reasoning_content") or ""
+        reasoning = message.get("reasoning_content") or message.get("reasoning") or ""
         if not isinstance(content, str):
             try:
                 content = json.dumps(content)
@@ -652,7 +659,7 @@ class VLMController(EpisodeController):
     def _make_backend(self):
         if self.backend_name == "mock":
             return _MockBackend()
-        key = _load_hf_key(self._vcfg)
+        key = _load_hf_key(self._vcfg, str(self.model).startswith(_OR_PREFIX))
         if not key:
             log.warning("No HF API key found (env/API KEYS.txt) — falling back "
                         "to the mock VLM backend.")

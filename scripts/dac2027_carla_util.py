@@ -24,7 +24,11 @@ def _client(timeout: float = 120.0):
 
 def load_town03() -> int:
     c = _client()
-    w = c.get_world() if "Town03" in c.get_world().get_map().name else c.load_world("Town03")
+    if "Town03" in c.get_world().get_map().name:
+        w = c.get_world()
+    else:  # CARLA 1.0 ships Town03 only as the layered Town03_Opt (same road network)
+        names = [m.rsplit("/", 1)[-1] for m in c.get_available_maps()]
+        w = c.load_world("Town03" if "Town03" in names else "Town03_Opt")
     print("map:", w.get_map().name)
     return 0
 

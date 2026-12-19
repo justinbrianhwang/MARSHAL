@@ -11,7 +11,7 @@ import logging
 import os
 from typing import Any, Dict, List, Optional, Tuple
 
-from marshal_bench.utils.carla_api_compat import import_carla
+from marshal_bench.utils.carla_api_compat import import_carla, walker_id
 from marshal_bench.utils.conditions import merge_condition_config
 
 log = logging.getLogger("scripts._shared_staging")
@@ -324,6 +324,7 @@ def _visible_fallen_blueprints(world: Any) -> List[Any]:
         "walker.pedestrian.0001",
         "walker.pedestrian.0030",
     ]
+    preferred = [walker_id(p) for p in preferred]
     ordered = [by_id[p] for p in preferred if p in by_id]
     ordered.extend(bp for bp in walkers if bp.id not in preferred)
     return ordered

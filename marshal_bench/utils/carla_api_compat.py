@@ -22,6 +22,33 @@ log = logging.getLogger("marshal_bench.compat")
 
 _CARLA_MODULE: Optional[Any] = None
 
+# CARLA 1.0 renumbered the walker catalogue: 0030 is a civilian there and the
+# uniformed police walkers are 0031 (male) and 0020 (female); 0001-0014 are gone.
+# Map the 0.9.16 ids used by the benchmark to 1.0 walkers of the same role.
+_WALKER_IDS_1_0 = {
+    "walker.pedestrian.0030": "walker.pedestrian.0031",  # police officer
+    "walker.pedestrian.0001": "walker.pedestrian.0015",  # civilian adults
+    "walker.pedestrian.0002": "walker.pedestrian.0025",
+    "walker.pedestrian.0007": "walker.pedestrian.0016",
+    "walker.pedestrian.0010": "walker.pedestrian.0026",
+}
+
+
+def carla_major() -> int:
+    """Major version of the installed carla client (0 for 0.9.x, 1 for 1.x)."""
+    from importlib.metadata import version
+    try:
+        return int(version("carla").split(".")[0])
+    except Exception:
+        return 0
+
+
+def walker_id(blueprint_id: Optional[str]) -> Optional[str]:
+    """Translate a 0.9.16 walker blueprint id to the same-role id on the running CARLA."""
+    if blueprint_id and carla_major() >= 1:
+        return _WALKER_IDS_1_0.get(blueprint_id, blueprint_id)
+    return blueprint_id
+
 
 # ---------------------------------------------------------------------------
 # Import carla, with fallback to the wheel shipped in PythonAPI/carla/dist/

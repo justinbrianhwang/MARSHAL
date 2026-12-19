@@ -426,7 +426,7 @@ def main() -> int:
     client.set_timeout(10.0)
     world = client.get_world()
     town = world.get_map().name.rsplit("/", 1)[-1]
-    if town.lower() != "town03":
+    if town.lower() not in ("town03", "town03_opt"):
         raise RuntimeError(f"CARLA is on {town!r}; expected Town03")
 
     original_settings = world.get_settings()

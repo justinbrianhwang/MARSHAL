@@ -44,7 +44,7 @@ def _env_python(env: str) -> str:
 
 
 PY = {env: _env_python(env) for env in ("marshal", "transfuser_ui", "interfuser_fl", "openemma")}  # one env per model family
-VLM = {"glm-4.5v": "zai-org/GLM-4.5V", "qwen2.5-vl": "Qwen/Qwen2.5-VL-72B-Instruct",
+VLM = {"glm-4.5v": os.environ.get("MARSHAL_GLM_MODEL", "zai-org/GLM-4.5V"), "qwen2.5-vl": "Qwen/Qwen2.5-VL-72B-Instruct",
        "qwen3-vl": "Qwen/Qwen3-VL-235B-A22B-Instruct"}
 MODELS = ["oracle", "baseline", "transfuser", "tcp", "interfuser", "cilrs", "aim", "neat", "pid", "mpc",
           "openemma", "glm-4.5v", "qwen2.5-vl", "qwen3-vl"]
@@ -118,16 +118,21 @@ def complete(out: Path, scenario: str) -> bool:
     return r.returncode == 0
 
 
+CARLA10 = (ROOT / CARLA_DIR / "CarlaUnreal.exe").exists()  # CARLA 1.0 (UE5) package
+
+
 def kill_carla() -> None:
-    for exe in ("CarlaUE4-Win64-Shipping.exe", "CarlaUE4.exe"):
+    exes = ("CarlaUnreal-Win64-Shipping.exe", "CarlaUnreal.exe") if CARLA10 else ("CarlaUE4-Win64-Shipping.exe", "CarlaUE4.exe")
+    for exe in exes:
         subprocess.run(["taskkill", "/F", "/IM", exe], capture_output=True)
 
 
 def start_carla(log) -> bool:
     kill_carla()
     time.sleep(5)
-    subprocess.Popen([str((ROOT / CARLA_DIR / "CarlaUE4.exe").resolve()), "-carla-rpc-port=2000", "-quality-level=Epic",
-                      "-windowed", "-ResX=640", "-ResY=480"], cwd=str((ROOT / CARLA_DIR).resolve()),
+    args = (["CarlaUnreal.exe", "-carla-rpc-port=2000", "-carla-streaming-port=2001", "-RenderOffScreen"] if CARLA10 else
+            ["CarlaUE4.exe", "-carla-rpc-port=2000", "-quality-level=Epic", "-windowed", "-ResX=640", "-ResY=480"])
+    subprocess.Popen([str((ROOT / CARLA_DIR / args[0]).resolve()), *args[1:]], cwd=str((ROOT / CARLA_DIR).resolve()),
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(40)
     for _ in range(4):
@@ -208,6 +213,8 @@ def main() -> int:
 
     base_env = {k: v for k, v in os.environ.items() if not k.startswith("MARSHAL_")}
     base_env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "PYTHONPATH": str(ROOT), "MARSHAL_PROTOCOL": "v2"})
+    if os.environ.get("MARSHAL_CARLA_PYPATH"):  # e.g. a directory holding the CARLA 1.0 client, ahead of site-packages
+        base_env["PYTHONPATH"] = os.environ["MARSHAL_CARLA_PYPATH"] + os.pathsep + str(ROOT)
     since_restart, carla_up, failures = 10 ** 6, False, 0
     log({"event": "batch_start", "jobs": len(jobs)})
     for i, (model, sc, seed, cap3, ablation, period) in enumerate(jobs, 1):

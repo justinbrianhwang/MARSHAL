@@ -17,7 +17,7 @@ import logging
 import random
 from typing import Any
 
-from marshal_bench.utils.carla_api_compat import import_carla
+from marshal_bench.utils.carla_api_compat import import_carla, walker_id
 
 log = logging.getLogger("marshal_bench.actors.scene_actors")
 
@@ -468,6 +468,7 @@ def spawn_flagger(
     from marshal_bench.scenarios._common import yaw_toward_location
 
     rot = carla.Rotation(yaw=yaw_toward_location(loc, ego_transform.location))
+    blueprint_id = walker_id(blueprint_id)
     bp = next(
         (candidate for candidate in walkers
          if getattr(candidate, "id", None) == blueprint_id),

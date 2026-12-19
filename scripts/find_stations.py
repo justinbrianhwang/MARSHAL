@@ -1371,7 +1371,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     town = _normalise_town(args.town)
-    if args.self_test and town.lower() != "town03":
+    if args.self_test and town.lower() not in ("town03", "town03_opt"):
         parser.error("--self-test is only valid with --town Town03")
     out_path = _resolve_output(args.out, town)
     feasibility_path = out_path.with_name(f"feasibility_{town.lower()}.json")

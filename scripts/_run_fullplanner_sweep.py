@@ -582,7 +582,7 @@ def _carla_town03_status(timeout_s: float = 5.0) -> tuple[bool, str]:
         map_name = world.get_map().name
     except Exception as exc:  # noqa: BLE001
         return False, repr(exc)
-    if map_name.rsplit("/", 1)[-1].lower() != "town03":
+    if map_name.rsplit("/", 1)[-1].lower() not in ("town03", "town03_opt"):
         return False, f"CARLA is on {map_name!r}, expected Town03"
     return True, map_name
 

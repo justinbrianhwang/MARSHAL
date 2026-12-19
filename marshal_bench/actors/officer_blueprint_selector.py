@@ -23,7 +23,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from marshal_bench.utils.carla_api_compat import filter_blueprints
+from marshal_bench.utils.carla_api_compat import filter_blueprints, walker_id
 
 log = logging.getLogger("marshal_bench.actors.officer_blueprint_selector")
 
@@ -95,6 +95,7 @@ def select_officer_blueprint(
         log.warning("No walker.pedestrian.* blueprints available.")
         return None, "no walker blueprints available"
 
+    preferred = walker_id(preferred)
     if preferred:
         bp = _by_id(walkers, preferred)
         if bp is not None:
@@ -103,6 +104,7 @@ def select_officer_blueprint(
 
     # verified native police-officer walkers (numeric ids the scan can't catch)
     for police_id in _KNOWN_POLICE_WALKERS:
+        police_id = walker_id(police_id)
         bp = _by_id(walkers, police_id)
         if bp is not None:
             return bp, f"matched known police walker {police_id}"

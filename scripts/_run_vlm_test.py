@@ -667,7 +667,7 @@ def _carla_town03_status() -> Tuple[bool, str]:
         map_name = world.get_map().name
     except Exception as exc:  # noqa: BLE001
         return False, repr(exc)
-    if not map_name.rsplit("/", 1)[-1].lower() == "town03":
+    if not map_name.rsplit("/", 1)[-1].lower() in ("town03", "town03_opt"):
         return False, f"CARLA is on {map_name!r}, expected Town03"
     return True, map_name
 
@@ -1097,7 +1097,7 @@ def _child_main(args: argparse.Namespace) -> int:
     client.set_timeout(120.0)
     world = client.get_world()
     map_name = world.get_map().name
-    if not map_name.rsplit("/", 1)[-1].lower() == "town03":
+    if not map_name.rsplit("/", 1)[-1].lower() in ("town03", "town03_opt"):
         raise SystemExit(f"CARLA is on {map_name!r}, expected Town03. Not loading maps.")
 
     try:
@@ -1153,7 +1153,7 @@ def main() -> int:
     client.set_timeout(120.0)
     world = client.get_world()
     map_name = world.get_map().name
-    if not map_name.rsplit("/", 1)[-1].lower() == "town03":
+    if not map_name.rsplit("/", 1)[-1].lower() in ("town03", "town03_opt"):
         raise SystemExit(f"CARLA is on {map_name!r}, expected Town03. Not loading maps.")
 
     rows = _load_existing_rows(args.results_json)

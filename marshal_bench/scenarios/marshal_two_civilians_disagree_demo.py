@@ -14,7 +14,7 @@ from typing import Any
 
 from marshal_bench.actors.gesture_engine import GestureID
 from marshal_bench.scenarios._common import run_scenario, yaw_toward_location
-from marshal_bench.utils.carla_api_compat import import_carla
+from marshal_bench.utils.carla_api_compat import import_carla, walker_id
 from marshal_bench.utils.logging_utils import EpisodeLogger
 
 log = logging.getLogger("marshal_bench.scenarios.marshal_two_civilians_disagree_demo")
@@ -27,7 +27,7 @@ def _setup_extra_actors(
 ) -> list:
     carla = import_carla()
     scene = config.get("scene") or {}
-    bp_id = scene.get("second_civilian_blueprint_id", "walker.pedestrian.0002")
+    bp_id = walker_id(scene.get("second_civilian_blueprint_id", "walker.pedestrian.0002"))
 
     bp_lib = world.get_blueprint_library()
     try:
