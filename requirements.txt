@@ -9,3 +9,7 @@ pyyaml>=5.4
 numpy>=1.21
 pillow>=8.0
 matplotlib>=3.4      # only for tools/render_station_map.py (map figure)
+shapely>=2.0        # scenario generator, evaluators, tests
+pytest>=7.0         # test suite
+# CARLA 1.0: use the client that ships with the simulator (see docs/QUICK_START_CARLA10.md).
+# Optional: openpyxl (workbooks), imageio + opencv-python (videos).

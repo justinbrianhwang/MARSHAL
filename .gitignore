@@ -28,3 +28,13 @@ assets/maps/*.xodr
 # Heavy character/prop source meshes (not needed at runtime; stock walker is used)
 *.fbx
 !assets/props/Town03Landmarks/Town03Landmarks.fbx
+
+# Local run data, simulator installs, model checkouts, credentials
+tmp/
+tmp_*
+Models/
+CARLA_*/
+*.mp4
+.env
+*.pth
+*.ckpt

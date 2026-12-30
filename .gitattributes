@@ -1,0 +1,66 @@
+# Line endings of hash-pinned files.
+#
+# The files below are pinned by SHA-256 (run locks written by scripts/scenegen_batch_v3.py and the list in
+# reports/scenario_generation_v3/data/hashes/sha256_runner_v36.txt). The pins were taken on the bytes of a Windows
+# working tree, so each file is checked out with the line ending it had there, on every platform and whatever
+# core.autocrlf says. Stored blobs stay LF-normalised. Files not listed follow the client's own setting.
+marshal_bench/actors/scene_actors.py text eol=lf
+marshal_bench/actors/traffic_officer.py text eol=crlf
+marshal_bench/controllers/base.py text eol=crlf
+marshal_bench/controllers/lane_route.py text eol=crlf
+marshal_bench/controllers/oracle.py text eol=crlf
+marshal_bench/controllers/oracle_exp.py text eol=lf
+marshal_bench/evaluation/phase_eval.py text eol=crlf
+marshal_bench/scenarios/_common.py text eol=crlf
+marshal_bench/scenarios/marshal_adjacent_lane_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_ambiguous_gesture_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_ambulance_yield_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_barricade_self_detour_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_civilian_warning_accident_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_conflicting_authorities_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_crash_detour_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_dual_authority_handoff_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_emergency_scene_blocking_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_fake_vest_director_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_fallen_person_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_flagger_control_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_flagger_slow_then_stop_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_generated_demo.py text eol=lf
+marshal_bench/scenarios/marshal_green_stop_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_green_stop_hold_resume_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_night_signal_officer_conflict_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_occluded_officer_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_out_of_jurisdiction_director_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_red_proceed_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_rule_hierarchy_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_school_crossing_guard_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_sequential_directive_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_signal_officer_control_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_stale_directive_residue_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_two_civilians_disagree_demo.py text eol=crlf
+marshal_bench/scenarios/marshal_unauthorized_go_demo.py text eol=crlf
+marshal_bench/scenarios/scene_trace.py text eol=lf
+marshal_bench/scenegen/__init__.py text eol=lf
+marshal_bench/scenegen/compile.py text eol=crlf
+marshal_bench/scenegen/coverage.py text eol=lf
+marshal_bench/scenegen/generate.py text eol=crlf
+marshal_bench/scenegen/layouts.py text eol=lf
+marshal_bench/scenegen/layouts_town03.json text eol=crlf
+marshal_bench/scenegen/layouts_town03_v2.json text eol=crlf
+marshal_bench/scenegen/legacy.py text eol=crlf
+marshal_bench/scenegen/library.yaml text eol=crlf
+marshal_bench/scenegen/observation.py text eol=crlf
+marshal_bench/scenegen/stations_v2.py text eol=crlf
+marshal_bench/scenegen/stoplines_town03_carla10.json text eol=crlf
+reports/marshal_comprehensive_validation/scripts/gs_eval.py text eol=lf
+scripts/area_eval_v073.py text eol=crlf
+scripts/scenegen_batch_v3.py text eol=lf
+scripts/scenegen_eval.py text eol=crlf
+scripts/scenegen_observation_audit.py text eol=crlf
+scripts/scenegen_run.py text eol=crlf
+scripts/scenegen_stage_counts.py text eol=crlf
+scripts/scenegen_v3_recompute.py text eol=crlf
+tests/test_decoration_clearance.py -text
+tests/test_observation_validity.py text eol=lf
+tests/test_staging_reference.py text eol=crlf
+scripts/area_eval_v073_b7fee7a5.py text eol=crlf
