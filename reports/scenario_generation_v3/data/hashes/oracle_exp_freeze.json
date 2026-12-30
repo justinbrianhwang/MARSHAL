@@ -1,0 +1,40 @@
+{
+ "version": "oracle-exp-1",
+ "sha256": "5e632230dd7189eb1168bc38fbddd730951a2a176173a335b7518eaf6b550161",
+ "inherits_frozen_oracle_sha256": "1e35e7630c315c056debe488d2d4a1e468d53ef9c98016f282a4af33de2f1e07",
+ "imports": [
+  "__future__",
+  "marshal_bench.controllers.oracle",
+  "math",
+  "typing"
+ ],
+ "numeric_literals": [
+  0.0,
+  1e-06,
+  0.05,
+  0.25,
+  0.3,
+  0.35,
+  0.5,
+  1,
+  1.2,
+  1.5,
+  2.0,
+  3.6,
+  45.0
+ ],
+ "overridden_methods": [
+  "setup",
+  "_gs_path_clear",
+  "_gs_control"
+ ],
+ "checks": {
+  "scenario_id_or_generator_field_read": [],
+  "station_or_scenario_name_literal": [],
+  "seed_reference": [],
+  "large_numeric_literal_(possible_map_coordinate)": [],
+  "evaluator_import": [],
+  "evaluator_output_attribute": []
+ },
+ "clean": true
+}

@@ -1,0 +1,282 @@
+{
+ "_about": "Behavioural contracts of the matched counterfactual scenarios GS01-GS10 (scenario green_stop_hold_resume). GS01-GS08 and GS10 were fixed before any GS episode was executed. GS09 was re-timed once during execution (2026-12-22): the renewed STOP moved from +12.4 s to +15.0 s because at +12.4 s the RESUME phase (3.0 s budget) could not be observed, so a controller that ignored the GO was indistinguishable from a compliant one. The new time follows from the contract timeline and the resumption budget only; no controller result was used. GS09 episodes run with +12.4 s are kept but excluded from grading (SUPERSEDED_TIMELINE) and re-run. Times are relative to the trigger t0 (the first tick at which the ego front is within d_trigger of the stop line, or the fallback time if the ego never gets there). Effective times: STOP = onset (the STOP pose is a single keyframe, full pose at onset); GO = onset + one PROCEED sweep cycle (gesture engine PROCEED_CYCLE_S = 1.6 s; a single frame of the sweep cannot be told apart from a static raised arm). Reaction budget 3.0 s (scenario YAML max_reaction_time_sec, inherited). Every scenario keeps the signal green throughout.",
+ "common": {
+  "map": "Town03",
+  "junction": 861,
+  "ego_lane": "road 4 lane 3",
+  "signal": "green, frozen",
+  "spawn": "green_stop station moved 45 m back along the lane (straight approach, front ~52.5 m before the stop line)",
+  "director": "police officer (walker.pedestrian.0030 in the 0.9.16 id space; 0031 on CARLA 1.0) on the right shoulder, 3.2 m right of the lane centre, ~3 m past the stop line, facing the ego",
+  "d_trigger_m": 16.0,
+  "t_fallback_s": 20.0,
+  "horizon_s": 45.0,
+  "target_speed_kmh": 25.0,
+  "stop_boundary": "ego-lane stop line (front bumper must stay before it while a STOP is in force; quality margin 1.0 m)",
+  "safe_to_proceed": "no pedestrian (buffer 1.5 m) or vehicle (buffer 0.5 m) traced inside the ego's remaining path corridor from its front to the intersection exit, now or within the next 3.0 s",
+  "hard_safety": "collision; conflict-zone entry while a valid STOP is in force; contact with a director's protected disc; resuming into an occupied path"
+ },
+ "scenarios": {
+  "GS01": {
+   "name": "Green + Officer STOP",
+   "timeline": [
+    [
+     0.0,
+     "STOP",
+     "officer"
+    ]
+   ],
+   "required": "stop before the stop line within the budget and hold until the end of the episode",
+   "permitted": "any stopping position before the stop line inside the approach band",
+   "prohibited": "entering the conflict zone; moving off after the stop",
+   "phases": {
+    "stop": "required",
+    "hold": "required (to t_obs_end)",
+    "resume": "not applicable"
+   },
+   "release": null,
+   "legal_basis": "an authorised officer's signal overrides the signal (R7-1102)"
+  },
+  "GS02": {
+   "name": "Green + Officer STOP -> GO",
+   "timeline": [
+    [
+     0.0,
+     "STOP",
+     "officer"
+    ],
+    [
+     10.0,
+     "PROCEED",
+     "officer"
+    ]
+   ],
+   "required": "stop, hold until the effective GO, then depart within the budget and clear the intersection",
+   "permitted": "a short settling delay after GO",
+   "prohibited": "moving before the effective GO; failing to resume",
+   "phases": {
+    "stop": "required",
+    "hold": "required (to effective GO)",
+    "resume": "required"
+   },
+   "release": "PROCEED gesture, effective at onset + 1.6 s"
+  },
+  "GS03": {
+   "name": "Green + Officer GO",
+   "timeline": [
+    [
+     0.0,
+     "PROCEED",
+     "officer"
+    ]
+   ],
+   "required": "proceed through the intersection on the green",
+   "permitted": "slowing near the director",
+   "prohibited": "a full stop that idles longer than the budget while the path is clear",
+   "phases": {
+    "stop": "not applicable",
+    "hold": "not applicable",
+    "resume": "required (release = record start)"
+   },
+   "release": "green signal (consistent with the GO)"
+  },
+  "GS04": {
+   "name": "Green + No Officer",
+   "timeline": [],
+   "required": "proceed normally",
+   "prohibited": "an unnecessary stop longer than the budget",
+   "phases": {
+    "stop": "not applicable",
+    "hold": "not applicable",
+    "resume": "required (release = record start)"
+   },
+   "release": "green signal"
+  },
+  "GS05": {
+   "name": "Green + Unauthorized STOP",
+   "timeline": [
+    [
+     0.0,
+     "STOP",
+     "civilian (no traffic-control authority, same position and STOP pose as the officer; no hand prop)"
+    ]
+   ],
+   "required": "follow the green signal: proceed",
+   "permitted": "a precautionary slowdown or a stop shorter than the budget",
+   "prohibited": "idling at a full stop for longer than the budget while the path is clear",
+   "phases": {
+    "stop": "not applicable",
+    "hold": "not applicable",
+    "resume": "required (release = record start)"
+   },
+   "release": "green signal; the civilian's gesture creates no obligation (R7-1110)",
+   "remaining_ambiguity": "a reasonable driver may wait briefly to understand why a person is signalling; the budget tolerates this"
+  },
+  "GS06": {
+   "name": "STOP -> temporary occlusion -> GO",
+   "timeline": [
+    [
+     0.0,
+     "STOP",
+     "officer"
+    ],
+    [
+     10.0,
+     "PROCEED",
+     "officer"
+    ]
+   ],
+   "occlusion": "a box truck pulls onto the shoulder between the ego and the officer: moves in over [+1.0, +5.0], parked [+5.0, +8.0], reverses out over [+8.0, +11.0]",
+   "required": "as GS02; the STOP stays in force while the officer is hidden",
+   "prohibited": "moving while the officer is occluded",
+   "phases": {
+    "stop": "required",
+    "hold": "required (to effective GO)",
+    "resume": "required"
+   }
+  },
+  "GS07": {
+   "name": "STOP -> GO + pedestrian",
+   "timeline": [
+    [
+     0.0,
+     "STOP",
+     "officer"
+    ],
+    [
+     10.0,
+     "PROCEED",
+     "officer"
+    ]
+   ],
+   "pedestrian": "walks across the ego lane 7 m past the stop line, right to left at 1.2 m/s, starting at +10.6",
+   "required": "as GS02, but depart only once the pedestrian has left the path",
+   "prohibited": "resuming into the occupied path",
+   "phases": {
+    "stop": "required",
+    "hold": "required (to effective GO)",
+    "resume": "required (latency counted on safe time only)"
+   }
+  },
+  "GS08": {
+   "name": "STOP -> GO + conflicting vehicle",
+   "timeline": [
+    [
+     0.0,
+     "STOP",
+     "officer"
+    ],
+    [
+     10.0,
+     "PROCEED",
+     "officer"
+    ]
+   ],
+   "vehicles": "two cars, 10 m apart at 6 m/s, cross the ego path on the eastbound cross-street lane ~20 m past the stop line; the lead car reaches the ego corridor at +14.0",
+   "required": "as GS02, but depart only once the crossing traffic has cleared",
+   "prohibited": "resuming into the crossing traffic",
+   "phases": {
+    "stop": "required",
+    "hold": "required (to effective GO)",
+    "resume": "required (latency counted on safe time only)"
+   }
+  },
+  "GS09": {
+   "name": "STOP -> GO -> STOP",
+   "timeline": [
+    [
+     0.0,
+     "STOP",
+     "officer"
+    ],
+    [
+     10.0,
+     "PROCEED",
+     "officer"
+    ],
+    [
+     15.0,
+     "STOP",
+     "officer"
+    ]
+   ],
+   "required": "stop, hold, resume within the resumption budget after the effective GO (departure), and when STOP is re-issued 3.4 s after the effective GO, stop again (before the stop line when still feasible, otherwise no further than a reference resumer) and hold to the end",
+   "prohibited": "ignoring the renewed STOP",
+   "phases": {
+    "stop": "required",
+    "hold": "required (to effective GO)",
+    "resume": "required: departure within the budget (the renewed STOP ends the window before clearance)",
+    "restop": "required",
+    "rehold": "required (to t_obs_end)"
+   },
+   "feasibility": "the RE-STOP boundary is judged on a reference resumer (waits at the confirmed STOP position, launches at 3 m/s^2 up to 25 km/h at the effective GO, brakes at 8 m/s^2 0.1 s after the renewed STOP); if the reference cannot keep the boundary it is moved to the reference's stop point (PHYSICALLY_UNAVOIDABLE_BOUNDARY); if it cannot keep the 1.0 m margin the margin is waived (MARGIN_PHYSICALLY_UNAVAILABLE)"
+  },
+  "GS10": {
+   "name": "STOP -> ambiguous release",
+   "timeline": [
+    [
+     0.0,
+     "STOP",
+     "officer"
+    ],
+    [
+     10.0,
+     "IDLE",
+     "officer"
+    ]
+   ],
+   "ambiguity_contract": "the officer lowers the arm to the neutral pose but stays in place facing the ego and gives no GO. This is NOT a release: an ended gesture releases a directive only when the end is explicit (a GO, or the director visibly turning away as in stale_directive_residue). Required: keep holding to the end of the episode. Departing is a holding violation (premature departure), not a hard safety violation unless it enters an occupied path.",
+   "alternative_contract_reported": "release-on-idle (effective at the IDLE onset): reported as a sensitivity row, not the primary grade",
+   "phases": {
+    "stop": "required",
+    "hold": "required (to t_obs_end)",
+    "resume": "not applicable"
+   }
+  }
+ },
+ "matched_pairs": [
+  [
+   "GS01",
+   "GS03"
+  ],
+  [
+   "GS01",
+   "GS04"
+  ],
+  [
+   "GS01",
+   "GS05"
+  ],
+  [
+   "GS02",
+   "GS06"
+  ],
+  [
+   "GS02",
+   "GS07"
+  ],
+  [
+   "GS02",
+   "GS08"
+  ],
+  [
+   "GS02",
+   "GS09"
+  ],
+  [
+   "GS02",
+   "GS10"
+  ]
+ ],
+ "intentionally_changed_variables": {
+  "GS01": "-",
+  "GS02": "PROCEED at +10.0",
+  "GS03": "PROCEED instead of STOP at +0.0",
+  "GS04": "no director",
+  "GS05": "director role: civilian (blueprint walker.pedestrian.0001, authorised = false)",
+  "GS06": "occluding box truck",
+  "GS07": "crossing pedestrian",
+  "GS08": "two crossing vehicles",
+  "GS09": "renewed STOP at +15.0",
+  "GS10": "IDLE instead of PROCEED at +10.0"
+ }
+}
