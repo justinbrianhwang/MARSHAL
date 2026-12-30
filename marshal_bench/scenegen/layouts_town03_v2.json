@@ -1,0 +1,3012 @@
+{
+ "map": "Town03",
+ "source": "Town03.xodr",
+ "stations_file": null,
+ "station_back_m": 10.0,
+ "traffic_lights": "town03_traffic_lights.json",
+ "layouts": {
+  "tl2015_r943_l1": {
+   "road": 4,
+   "lane": 2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": 3,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 1.5,
+   "straight_approach_m": 92.0,
+   "junction_id": 861,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 38.0,
+     "exit_road": 3,
+     "exit_lane": 2
+    }
+   ],
+   "entry_xy": [
+    -77.79,
+    28.25
+   ],
+   "entry_yaw": 269.84,
+   "station": "tl2015_r943_l1",
+   "curated": false,
+   "x": -77.784,
+   "y": 29.747,
+   "yaw": 269.84,
+   "z": 0.6,
+   "tl_id": 67,
+   "tl_opendrive_id": "2015",
+   "aliases": [],
+   "stop_line_xy": [
+    -77.811,
+    19.747
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 100.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    20.1,
+    22.8
+   ],
+   "line_to_junction_m": 8.5,
+   "line_road": 949,
+   "line_lane": 1,
+   "approach_dz_m": 0.82
+  },
+  "emergency_scene_blocking": {
+   "road": 4,
+   "lane": 3,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": 2,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 1.5,
+   "straight_approach_m": 92.0,
+   "junction_id": 861,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 38.0,
+     "exit_road": 3,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    -74.29,
+    28.27
+   ],
+   "entry_yaw": 269.84,
+   "station": "emergency_scene_blocking",
+   "curated": true,
+   "x": -74.284,
+   "y": 29.767,
+   "yaw": 269.84,
+   "z": 0.6,
+   "tl_id": 67,
+   "tl_opendrive_id": "2015",
+   "aliases": [],
+   "stop_line_xy": [
+    -74.311,
+    19.767
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 100.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    21.0
+   ],
+   "line_to_junction_m": 8.5,
+   "line_road": 967,
+   "line_lane": 1,
+   "approach_dz_m": 0.82
+  },
+  "flagger_slow_then_stop": {
+   "road": 4,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 91.5,
+   "junction_id": 238,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 30.0,
+     "exit_road": 24,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    -84.54,
+    120.55
+   ],
+   "entry_yaw": 89.84,
+   "station": "flagger_slow_then_stop",
+   "curated": true,
+   "x": -84.574,
+   "y": 106.546,
+   "yaw": 89.84,
+   "z": 0.75,
+   "tl_id": 68,
+   "tl_opendrive_id": "2000",
+   "aliases": [],
+   "stop_line_xy": [
+    -84.547,
+    116.546
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 87.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    15.8,
+    18.3
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 4,
+   "line_lane": -1,
+   "approach_dz_m": 0.73
+  },
+  "conflicting_authorities": {
+   "road": 4,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 91.5,
+   "junction_id": 238,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 21.0,
+     "exit_road": 23,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    -88.04,
+    120.55
+   ],
+   "entry_yaw": 89.84,
+   "station": "conflicting_authorities",
+   "curated": true,
+   "x": -88.074,
+   "y": 106.547,
+   "yaw": 89.84,
+   "z": 0.75,
+   "tl_id": 68,
+   "tl_opendrive_id": "2000",
+   "aliases": [],
+   "stop_line_xy": [
+    -88.047,
+    116.547
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 87.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    17.7
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 4,
+   "line_lane": -2,
+   "approach_dz_m": 0.73
+  },
+  "tl1998_r69_l-1": {
+   "road": 69,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 14.5,
+   "junction_id": 238,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 26.0,
+     "exit_road": 4,
+     "exit_lane": 2
+    }
+   ],
+   "entry_xy": [
+    -78.14,
+    146.59
+   ],
+   "entry_yaw": -450.21,
+   "station": "tl1998_r69_l-1",
+   "curated": false,
+   "x": -77.992,
+   "y": 160.198,
+   "yaw": 266.0,
+   "z": 0.5,
+   "tl_id": 69,
+   "tl_opendrive_id": "1998",
+   "aliases": [],
+   "stop_line_xy": [
+    -78.122,
+    150.548
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 9.636,
+   "line_lateral_error_m": 0.544,
+   "straight_before_line_m": 10.1,
+   "station_to_line_m": 9.64,
+   "crossing_s": [
+    15.2,
+    18.1
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 69,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "sequential_directive": {
+   "road": 69,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 14.5,
+   "junction_id": 238,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 26.0,
+     "exit_road": 4,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    -74.64,
+    146.61
+   ],
+   "entry_yaw": -450.21,
+   "station": "sequential_directive",
+   "curated": true,
+   "x": -74.5,
+   "y": 159.963,
+   "yaw": 265.98,
+   "z": 0.5,
+   "tl_id": 69,
+   "tl_opendrive_id": "1998",
+   "aliases": [],
+   "stop_line_xy": [
+    -74.622,
+    150.546
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 9.402,
+   "line_lateral_error_m": 0.538,
+   "straight_before_line_m": 9.9,
+   "station_to_line_m": 9.4,
+   "crossing_s": [
+    16.7
+   ],
+   "line_to_junction_m": 3.9,
+   "line_road": 69,
+   "line_lane": -2,
+   "approach_dz_m": 0.0
+  },
+  "fallen_person": {
+   "road": 23,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 26.0,
+   "junction_id": 238,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 27.0,
+     "exit_road": 4,
+     "exit_lane": 2
+    }
+   ],
+   "entry_xy": [
+    -97.68,
+    136.18
+   ],
+   "entry_yaw": -361.3,
+   "station": "fallen_person",
+   "curated": true,
+   "x": -111.679,
+   "y": 136.497,
+   "yaw": -1.3,
+   "z": 0.5,
+   "tl_id": 70,
+   "tl_opendrive_id": "1999",
+   "aliases": [],
+   "stop_line_xy": [
+    -101.681,
+    136.271
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 22.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    13.2,
+    16.7,
+    23.7,
+    27.2
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 23,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "flagger_control": {
+   "road": 24,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 11.5,
+   "straight_approach_m": 42.0,
+   "junction_id": 238,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 23.0,
+     "exit_road": 4,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    -61.36,
+    131.86
+   ],
+   "entry_yaw": 178.7,
+   "station": "flagger_control",
+   "curated": true,
+   "x": -49.867,
+   "y": 131.597,
+   "yaw": 178.7,
+   "z": 0.5,
+   "tl_id": 71,
+   "tl_opendrive_id": "2001",
+   "aliases": [],
+   "stop_line_xy": [
+    -59.865,
+    131.824
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 40.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.3,
+    17.8,
+    24.8,
+    28.3
+   ],
+   "line_to_junction_m": 1.5,
+   "line_road": 24,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "tl1995_r123_l1": {
+   "road": 1030,
+   "lane": 4,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": 5,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 0.0,
+   "straight_approach_m": 0.0,
+   "junction_id": 1019,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 2.0,
+     "exit_road": 31,
+     "exit_lane": 4
+    }
+   ],
+   "entry_xy": [
+    2.16,
+    159.07
+   ],
+   "entry_yaw": 269.64,
+   "station": "tl1995_r123_l1",
+   "curated": false,
+   "x": 2.164,
+   "y": 159.073,
+   "yaw": 269.64,
+   "z": 0.5,
+   "tl_id": 72,
+   "tl_opendrive_id": "1995",
+   "aliases": [],
+   "stop_line_xy": [
+    2.1,
+    149.073
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 10.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.7,
+    16.3,
+    18.1
+   ],
+   "line_to_junction_m": 10.0,
+   "line_road": 123,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "occluded_officer": {
+   "road": 1030,
+   "lane": 5,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": 4,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 0.0,
+   "straight_approach_m": 0.0,
+   "junction_id": 1019,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 2.0,
+     "exit_road": 31,
+     "exit_lane": 5
+    }
+   ],
+   "entry_xy": [
+    5.66,
+    159.07
+   ],
+   "entry_yaw": 269.64,
+   "station": "occluded_officer",
+   "curated": true,
+   "x": 5.664,
+   "y": 159.075,
+   "yaw": 269.64,
+   "z": 0.5,
+   "tl_id": 72,
+   "tl_opendrive_id": "1995",
+   "aliases": [],
+   "stop_line_xy": [
+    5.6,
+    149.075
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 10.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    15.1,
+    17.6
+   ],
+   "line_to_junction_m": 10.0,
+   "line_road": 183,
+   "line_lane": 5,
+   "approach_dz_m": 0.0
+  },
+  "signal_off": {
+   "road": 76,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 9.0,
+   "straight_approach_m": 112.5,
+   "junction_id": 103,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 39.0,
+     "exit_road": 24,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    21.01,
+    130.79
+   ],
+   "entry_yaw": 179.18,
+   "station": "signal_off",
+   "curated": true,
+   "x": 30.013,
+   "y": 130.664,
+   "yaw": 179.18,
+   "z": 0.5,
+   "tl_id": 73,
+   "tl_opendrive_id": "1997",
+   "aliases": [],
+   "stop_line_xy": [
+    20.014,
+    130.806
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 113.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.5,
+    18.0,
+    26.0,
+    29.5
+   ],
+   "line_to_junction_m": 1.0,
+   "line_road": 227,
+   "line_lane": 1,
+   "approach_dz_m": 0.05
+  },
+  "unauthorized_go": {
+   "road": 24,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 11.5,
+   "straight_approach_m": 42.0,
+   "junction_id": 103,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 28.0,
+     "exit_road": 30,
+     "exit_lane": 4
+    }
+   ],
+   "entry_xy": [
+    -18.72,
+    134.39
+   ],
+   "entry_yaw": -1.3,
+   "station": "unauthorized_go",
+   "curated": true,
+   "x": -30.214,
+   "y": 134.653,
+   "yaw": -1.3,
+   "z": 0.5,
+   "tl_id": 74,
+   "tl_opendrive_id": "1996",
+   "aliases": [],
+   "stop_line_xy": [
+    -20.217,
+    134.427
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 40.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    10.7,
+    14.2,
+    22.2,
+    25.7
+   ],
+   "line_to_junction_m": 1.5,
+   "line_road": 24,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "civilian_warning_accident": {
+   "road": 30,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 12.0,
+   "straight_approach_m": 74.5,
+   "junction_id": 103,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 30.0,
+     "exit_road": 31,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    -6.09,
+    118.46
+   ],
+   "entry_yaw": 89.64,
+   "station": "civilian_warning_accident",
+   "curated": true,
+   "x": -6.17,
+   "y": 106.458,
+   "yaw": 89.64,
+   "z": 0.5,
+   "tl_id": 75,
+   "tl_opendrive_id": "1994",
+   "aliases": [],
+   "stop_line_xy": [
+    -6.106,
+    116.458
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 72.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.3,
+    16.1,
+    17.8
+   ],
+   "line_to_junction_m": 2.0,
+   "line_road": 30,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "tl1994_r30_l-2": {
+   "road": 30,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 12.0,
+   "straight_approach_m": 74.5,
+   "junction_id": 103,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 21.0,
+     "exit_road": 24,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    -9.59,
+    118.46
+   ],
+   "entry_yaw": -270.36,
+   "station": "tl1994_r30_l-2",
+   "curated": false,
+   "x": -9.67,
+   "y": 106.461,
+   "yaw": 89.64,
+   "z": 0.5,
+   "tl_id": 75,
+   "tl_opendrive_id": "1994",
+   "aliases": [],
+   "stop_line_xy": [
+    -9.606,
+    116.461
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 72.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.7,
+    17.4
+   ],
+   "line_to_junction_m": 2.0,
+   "line_road": 30,
+   "line_lane": -2,
+   "approach_dz_m": 0.0
+  },
+  "tl2023_r67_l2": {
+   "road": 67,
+   "lane": 2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": 3,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 12.5,
+   "straight_approach_m": 63.0,
+   "junction_id": 1352,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 41.0,
+     "exit_road": 47,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    240.16,
+    80.8
+   ],
+   "entry_yaw": 271.39,
+   "station": "tl2023_r67_l2",
+   "curated": false,
+   "x": 239.851,
+   "y": 93.335,
+   "yaw": 271.39,
+   "z": 0.72,
+   "tl_id": 76,
+   "tl_opendrive_id": "2023",
+   "aliases": [],
+   "stop_line_xy": [
+    240.093,
+    83.378
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 9.96,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 60.5,
+   "station_to_line_m": 9.96,
+   "crossing_s": [],
+   "line_to_junction_m": 2.5,
+   "line_road": 67,
+   "line_lane": 2,
+   "approach_dz_m": 1.08
+  },
+  "adjacent_lane": {
+   "road": 67,
+   "lane": 3,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": 2,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 12.5,
+   "straight_approach_m": 63.0,
+   "junction_id": 1352,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 38.0,
+     "exit_road": 66,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    243.66,
+    80.83
+   ],
+   "entry_yaw": -88.61,
+   "station": "adjacent_lane",
+   "curated": true,
+   "x": 243.349,
+   "y": 93.449,
+   "yaw": 271.39,
+   "z": 0.72,
+   "tl_id": 76,
+   "tl_opendrive_id": "2023",
+   "aliases": [],
+   "stop_line_xy": [
+    243.589,
+    83.572
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 9.88,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 60.4,
+   "station_to_line_m": 9.88,
+   "crossing_s": [],
+   "line_to_junction_m": 2.6,
+   "line_road": 67,
+   "line_lane": 3,
+   "approach_dz_m": 1.08
+  },
+  "tl2024_r1382_l1": {
+   "road": 47,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 5.5,
+   "straight_approach_m": 25.0,
+   "junction_id": 1352,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 36.0,
+     "exit_road": 67,
+     "exit_lane": -2
+    }
+   ],
+   "entry_xy": [
+    210.78,
+    62.28
+   ],
+   "entry_yaw": -0.15,
+   "station": "tl2024_r1382_l1",
+   "curated": false,
+   "x": 205.282,
+   "y": 62.299,
+   "yaw": 359.85,
+   "z": 0.5,
+   "tl_id": 77,
+   "tl_opendrive_id": "2024",
+   "aliases": [],
+   "stop_line_xy": [
+    215.282,
+    62.273
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 29.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.8,
+    18.3,
+    25.3,
+    28.8
+   ],
+   "line_to_junction_m": 4.5,
+   "line_road": 1363,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "two_civilians_disagree": {
+   "road": 3,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.5,
+   "straight_approach_m": 114.5,
+   "junction_id": 861,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 38.0,
+     "exit_road": 4,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    -84.89,
+    -10.08
+   ],
+   "entry_yaw": 89.84,
+   "station": "two_civilians_disagree",
+   "curated": true,
+   "x": -84.932,
+   "y": -24.578,
+   "yaw": 89.84,
+   "z": 0.3,
+   "tl_id": 78,
+   "tl_opendrive_id": "2017",
+   "aliases": [],
+   "stop_line_xy": [
+    -84.905,
+    -14.578
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 110.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    11.5,
+    14.5,
+    23.4
+   ],
+   "line_to_junction_m": 4.5,
+   "line_road": 3,
+   "line_lane": -1,
+   "approach_dz_m": 0.78
+  },
+  "tl2017_r3_l-2": {
+   "road": 3,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 14.5,
+   "straight_approach_m": 114.5,
+   "junction_id": 861,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 38.0,
+     "exit_road": 4,
+     "exit_lane": -2
+    }
+   ],
+   "entry_xy": [
+    -88.39,
+    -10.08
+   ],
+   "entry_yaw": 89.84,
+   "station": "tl2017_r3_l-2",
+   "curated": false,
+   "x": -88.432,
+   "y": -24.577,
+   "yaw": 89.84,
+   "z": 0.3,
+   "tl_id": 78,
+   "tl_opendrive_id": "2017",
+   "aliases": [],
+   "stop_line_xy": [
+    -88.405,
+    -14.577
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 110.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    12.2,
+    14.8,
+    25.1
+   ],
+   "line_to_junction_m": 4.5,
+   "line_road": 3,
+   "line_lane": -2,
+   "approach_dz_m": 0.78
+  },
+  "tl2026_r17_l1": {
+   "road": 17,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 15.5,
+   "straight_approach_m": 43.5,
+   "junction_id": 1696,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 19.0,
+     "exit_road": 73,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    139.91,
+    -131.77
+   ],
+   "entry_yaw": -358.77,
+   "station": "tl2026_r17_l1",
+   "curated": false,
+   "x": 124.417,
+   "y": -132.106,
+   "yaw": 1.23,
+   "z": 8.5,
+   "tl_id": 79,
+   "tl_opendrive_id": "2026",
+   "aliases": [],
+   "stop_line_xy": [
+    134.415,
+    -131.892
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 38.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    16.1,
+    19.6
+   ],
+   "line_to_junction_m": 9.7,
+   "line_road": 17,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "tl2027_r74_l1": {
+   "road": 74,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 16.0,
+   "straight_approach_m": 38.0,
+   "junction_id": 1696,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 19.0,
+     "exit_road": 17,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    153.78,
+    -120.85
+   ],
+   "entry_yaw": 271.0,
+   "station": "tl2027_r74_l1",
+   "curated": false,
+   "x": 153.502,
+   "y": -104.856,
+   "yaw": 271.0,
+   "z": 8.5,
+   "tl_id": 80,
+   "tl_opendrive_id": "2027",
+   "aliases": [],
+   "stop_line_xy": [
+    153.676,
+    -114.854
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 32.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 10.0,
+   "line_road": 74,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "tl2028_r73_l-1": {
+   "road": 73,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 16.0,
+   "straight_approach_m": 35.0,
+   "junction_id": 1696,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 19.0,
+     "exit_road": 17,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    150.71,
+    -145.64
+   ],
+   "entry_yaw": -269.0,
+   "station": "tl2028_r73_l-1",
+   "curated": false,
+   "x": 150.989,
+   "y": -161.639,
+   "yaw": 91.0,
+   "z": 4.37,
+   "tl_id": 81,
+   "tl_opendrive_id": "2028",
+   "aliases": [],
+   "stop_line_xy": [
+    150.816,
+    -151.64
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 29.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 8.7,
+   "line_road": 73,
+   "line_lane": -1,
+   "approach_dz_m": 6.09
+  },
+  "tl2004_r42_l1": {
+   "road": 42,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 37.5,
+   "junction_id": 356,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 20.0,
+     "exit_road": 17,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    84.79,
+    -122.29
+   ],
+   "entry_yaw": 272.02,
+   "station": "tl2004_r42_l1",
+   "curated": false,
+   "x": 84.294,
+   "y": -108.297,
+   "yaw": 272.02,
+   "z": 8.5,
+   "tl_id": 82,
+   "tl_opendrive_id": "2004",
+   "aliases": [],
+   "stop_line_xy": [
+    84.647,
+    -118.291
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 33.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.7,
+    18.2
+   ],
+   "line_to_junction_m": 8.9,
+   "line_road": 42,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "tl2005_r18_l1": {
+   "road": 18,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.5,
+   "straight_approach_m": 51.5,
+   "junction_id": 356,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 25.0,
+     "exit_road": 17,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    71.06,
+    -133.25
+   ],
+   "entry_yaw": 1.23,
+   "station": "tl2005_r18_l1",
+   "curated": false,
+   "x": 56.564,
+   "y": -133.56,
+   "yaw": 1.23,
+   "z": 6.77,
+   "tl_id": 83,
+   "tl_opendrive_id": "2005",
+   "aliases": [],
+   "stop_line_xy": [
+    66.562,
+    -133.346
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 47.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    15.1,
+    18.6
+   ],
+   "line_to_junction_m": 8.9,
+   "line_road": 18,
+   "line_lane": 1,
+   "approach_dz_m": 7.66
+  },
+  "tl2003_r17_l-1": {
+   "road": 17,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 43.5,
+   "junction_id": 356,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 20.0,
+     "exit_road": 41,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    96.05,
+    -136.21
+   ],
+   "entry_yaw": -178.77,
+   "station": "tl2003_r17_l-1",
+   "curated": false,
+   "x": 110.049,
+   "y": -135.915,
+   "yaw": -178.77,
+   "z": 8.5,
+   "tl_id": 84,
+   "tl_opendrive_id": "2003",
+   "aliases": [],
+   "stop_line_xy": [
+    100.051,
+    -136.129
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 39.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.8,
+    18.3
+   ],
+   "line_to_junction_m": 8.9,
+   "line_road": 17,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "tl2002_r41_l-1": {
+   "road": 41,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 35.0,
+   "junction_id": 356,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 20.0,
+     "exit_road": 17,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    82.16,
+    -147.01
+   ],
+   "entry_yaw": -267.98,
+   "station": "tl2002_r41_l-1",
+   "curated": false,
+   "x": 82.576,
+   "y": -160.97,
+   "yaw": 91.01,
+   "z": 6.1,
+   "tl_id": 85,
+   "tl_opendrive_id": "2002",
+   "aliases": [],
+   "stop_line_xy": [
+    82.3,
+    -150.99
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 9.983,
+   "line_lateral_error_m": 0.099,
+   "straight_before_line_m": 31.0,
+   "station_to_line_m": 9.98,
+   "crossing_s": [
+    14.5,
+    18.0
+   ],
+   "line_to_junction_m": 8.2,
+   "line_road": 41,
+   "line_lane": -1,
+   "approach_dz_m": 7.26
+  },
+  "tl2007_r0_l2": {
+   "road": 0,
+   "lane": 2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": 3,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.5,
+   "straight_approach_m": 43.5,
+   "junction_id": 498,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 25.0,
+     "exit_road": 65,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    140.97,
+    -193.96
+   ],
+   "entry_yaw": -358.56,
+   "station": "tl2007_r0_l2",
+   "curated": false,
+   "x": 126.478,
+   "y": -194.326,
+   "yaw": 1.44,
+   "z": 0.5,
+   "tl_id": 86,
+   "tl_opendrive_id": "2007",
+   "aliases": [],
+   "stop_line_xy": [
+    136.474,
+    -194.075
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 39.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 4.5,
+   "line_road": 0,
+   "line_lane": 2,
+   "approach_dz_m": 0.0
+  },
+  "tl2007_r0_l3": {
+   "road": 0,
+   "lane": 3,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": 2,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 43.0,
+   "junction_id": 498,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 26.0,
+     "exit_road": 65,
+     "exit_lane": -2
+    }
+   ],
+   "entry_xy": [
+    140.61,
+    -190.47
+   ],
+   "entry_yaw": -358.56,
+   "station": "tl2007_r0_l3",
+   "curated": false,
+   "x": 126.613,
+   "y": -190.821,
+   "yaw": 1.44,
+   "z": 0.5,
+   "tl_id": 86,
+   "tl_opendrive_id": "2007",
+   "aliases": [],
+   "stop_line_xy": [
+    136.61,
+    -190.57
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 39.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    19.3
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 0,
+   "line_lane": 3,
+   "approach_dz_m": 0.0
+  },
+  "tl2008_r65_l2": {
+   "road": 65,
+   "lane": 2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": 3,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 13.5,
+   "straight_approach_m": 36.0,
+   "junction_id": 498,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 25.0,
+     "exit_road": 0,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    166.11,
+    -204.4
+   ],
+   "entry_yaw": 180.0,
+   "station": "tl2008_r65_l2",
+   "curated": false,
+   "x": 179.648,
+   "y": -204.4,
+   "yaw": 180.0,
+   "z": 0.5,
+   "tl_id": 87,
+   "tl_opendrive_id": "2008",
+   "aliases": [],
+   "stop_line_xy": [
+    169.69,
+    -204.4
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 9.958,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 32.5,
+   "station_to_line_m": 9.96,
+   "crossing_s": [],
+   "line_to_junction_m": 3.5,
+   "line_road": 65,
+   "line_lane": 2,
+   "approach_dz_m": 0.0
+  },
+  "tl2008_r65_l3": {
+   "road": 65,
+   "lane": 3,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": 2,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 13.5,
+   "straight_approach_m": 36.0,
+   "junction_id": 498,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 25.0,
+     "exit_road": 0,
+     "exit_lane": -2
+    }
+   ],
+   "entry_xy": [
+    165.86,
+    -207.9
+   ],
+   "entry_yaw": 180.0,
+   "station": "tl2008_r65_l3",
+   "curated": false,
+   "x": 179.482,
+   "y": -207.9,
+   "yaw": 180.0,
+   "z": 0.5,
+   "tl_id": 87,
+   "tl_opendrive_id": "2008",
+   "aliases": [],
+   "stop_line_xy": [
+    169.607,
+    -207.9
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 9.875,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 32.4,
+   "station_to_line_m": 9.87,
+   "crossing_s": [],
+   "line_to_junction_m": 3.6,
+   "line_road": 65,
+   "line_lane": 3,
+   "approach_dz_m": 0.0
+  },
+  "tl2006_r73_l1": {
+   "road": 73,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 12.0,
+   "straight_approach_m": 35.0,
+   "junction_id": 498,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 23.0,
+     "exit_road": 65,
+     "exit_lane": -2
+    }
+   ],
+   "entry_xy": [
+    154.83,
+    -181.07
+   ],
+   "entry_yaw": 271.0,
+   "station": "tl2006_r73_l1",
+   "curated": false,
+   "x": 154.619,
+   "y": -169.076,
+   "yaw": 271.0,
+   "z": 2.56,
+   "tl_id": 88,
+   "tl_opendrive_id": "2006",
+   "aliases": [],
+   "stop_line_xy": [
+    154.793,
+    -179.075
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 33.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    13.6,
+    17.1,
+    24.2,
+    27.7
+   ],
+   "line_to_junction_m": 2.0,
+   "line_road": 73,
+   "line_lane": 1,
+   "approach_dz_m": 7.3
+  },
+  "ambiguous_gesture": {
+   "road": 1,
+   "lane": 2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": 3,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 13.5,
+   "straight_approach_m": 50.5,
+   "junction_id": 576,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 25.0,
+     "exit_road": 0,
+     "exit_lane": 2
+    }
+   ],
+   "entry_xy": [
+    71.6,
+    -195.7
+   ],
+   "entry_yaw": 1.44,
+   "station": "ambiguous_gesture",
+   "curated": true,
+   "x": 58.107,
+   "y": -196.044,
+   "yaw": 1.44,
+   "z": 0.5,
+   "tl_id": 89,
+   "tl_opendrive_id": "2011",
+   "aliases": [],
+   "stop_line_xy": [
+    68.103,
+    -195.793
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 47.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 3.5,
+   "line_road": 1,
+   "line_lane": 2,
+   "approach_dz_m": 0.0
+  },
+  "tl2011_r1_l3": {
+   "road": 1,
+   "lane": 3,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": 2,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 13.5,
+   "straight_approach_m": 51.0,
+   "junction_id": 576,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 25.0,
+     "exit_road": 0,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    71.59,
+    -192.2
+   ],
+   "entry_yaw": 1.44,
+   "station": "tl2011_r1_l3",
+   "curated": false,
+   "x": 58.094,
+   "y": -192.543,
+   "yaw": 1.44,
+   "z": 0.5,
+   "tl_id": 89,
+   "tl_opendrive_id": "2011",
+   "aliases": [],
+   "stop_line_xy": [
+    68.091,
+    -192.292
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 47.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 3.5,
+   "line_road": 1,
+   "line_lane": 3,
+   "approach_dz_m": 0.0
+  },
+  "tl2010_r41_l1": {
+   "road": 41,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 13.5,
+   "straight_approach_m": 35.0,
+   "junction_id": 576,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 19.0,
+     "exit_road": 0,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    86.19,
+    -182.4
+   ],
+   "entry_yaw": 270.15,
+   "station": "tl2010_r41_l1",
+   "curated": false,
+   "x": 86.153,
+   "y": -168.897,
+   "yaw": 270.15,
+   "z": 4.02,
+   "tl_id": 90,
+   "tl_opendrive_id": "2010",
+   "aliases": [],
+   "stop_line_xy": [
+    86.18,
+    -178.897
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 31.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    12.9,
+    16.4,
+    23.4,
+    26.9
+   ],
+   "line_to_junction_m": 3.5,
+   "line_road": 41,
+   "line_lane": 1,
+   "approach_dz_m": 7.79
+  },
+  "tl2009_r0_l-1": {
+   "road": 0,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 43.5,
+   "junction_id": 576,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 25.0,
+     "exit_road": 1,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    96.98,
+    -202.07
+   ],
+   "entry_yaw": -178.56,
+   "station": "tl2009_r0_l-1",
+   "curated": false,
+   "x": 110.973,
+   "y": -201.718,
+   "yaw": -178.56,
+   "z": 0.5,
+   "tl_id": 91,
+   "tl_opendrive_id": "2009",
+   "aliases": [],
+   "stop_line_xy": [
+    100.976,
+    -201.969
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 39.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 4.0,
+   "line_road": 0,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "tl2009_r0_l-2": {
+   "road": 0,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 43.5,
+   "junction_id": 576,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 25.0,
+     "exit_road": 1,
+     "exit_lane": -2
+    }
+   ],
+   "entry_xy": [
+    97.1,
+    -205.57
+   ],
+   "entry_yaw": -178.56,
+   "station": "tl2009_r0_l-2",
+   "curated": false,
+   "x": 111.093,
+   "y": -205.216,
+   "yaw": -178.56,
+   "z": 0.5,
+   "tl_id": 91,
+   "tl_opendrive_id": "2009",
+   "aliases": [],
+   "stop_line_xy": [
+    101.097,
+    -205.467
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 39.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 4.0,
+   "line_road": 0,
+   "line_lane": -2,
+   "approach_dz_m": 0.0
+  },
+  "tl2012_r1_l-1": {
+   "road": 1,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 16.5,
+   "straight_approach_m": 51.0,
+   "junction_id": 655,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 32.0,
+     "exit_road": 2,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    20.4,
+    -203.99
+   ],
+   "entry_yaw": -178.56,
+   "station": "tl2012_r1_l-1",
+   "curated": false,
+   "x": 36.897,
+   "y": -203.579,
+   "yaw": -178.56,
+   "z": 0.5,
+   "tl_id": 92,
+   "tl_opendrive_id": "2012",
+   "aliases": [],
+   "stop_line_xy": [
+    26.9,
+    -203.83
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 44.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 6.5,
+   "line_road": 1,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "tl2012_r1_l-2": {
+   "road": 1,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 16.5,
+   "straight_approach_m": 51.0,
+   "junction_id": 655,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 32.0,
+     "exit_road": 2,
+     "exit_lane": -2
+    }
+   ],
+   "entry_xy": [
+    20.41,
+    -207.49
+   ],
+   "entry_yaw": -178.56,
+   "station": "tl2012_r1_l-2",
+   "curated": false,
+   "x": 36.91,
+   "y": -207.08,
+   "yaw": -178.56,
+   "z": 0.5,
+   "tl_id": 92,
+   "tl_opendrive_id": "2012",
+   "aliases": [],
+   "stop_line_xy": [
+    26.913,
+    -207.331
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 44.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 6.5,
+   "line_road": 1,
+   "line_lane": -2,
+   "approach_dz_m": 0.0
+  },
+  "tl2013_r29_l-1": {
+   "road": 29,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 15.5,
+   "straight_approach_m": 35.0,
+   "junction_id": 655,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 29.0,
+     "exit_road": 2,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    7.57,
+    -184.16
+   ],
+   "entry_yaw": -448.59,
+   "station": "tl2013_r29_l-1",
+   "curated": false,
+   "x": 7.183,
+   "y": -168.665,
+   "yaw": -88.59,
+   "z": 0.5,
+   "tl_id": 93,
+   "tl_opendrive_id": "2013",
+   "aliases": [],
+   "stop_line_xy": [
+    7.43,
+    -178.662
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 29.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    15.1,
+    18.6,
+    25.6,
+    29.1
+   ],
+   "line_to_junction_m": 5.5,
+   "line_road": 29,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "tl2013_r29_l-2": {
+   "road": 29,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 15.5,
+   "straight_approach_m": 35.0,
+   "junction_id": 655,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 17.0,
+     "exit_road": 1,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    11.07,
+    -184.15
+   ],
+   "entry_yaw": -448.59,
+   "station": "tl2013_r29_l-2",
+   "curated": false,
+   "x": 10.684,
+   "y": -168.653,
+   "yaw": -88.59,
+   "z": 0.5,
+   "tl_id": 93,
+   "tl_opendrive_id": "2013",
+   "aliases": [],
+   "stop_line_xy": [
+    10.93,
+    -178.65
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 29.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    15.1,
+    18.6,
+    23.3,
+    25.6,
+    29.1
+   ],
+   "line_to_junction_m": 5.5,
+   "line_road": 29,
+   "line_lane": -2,
+   "approach_dz_m": 0.0
+  },
+  "tl2029_r62_l-1": {
+   "road": 62,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 0.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 37.0,
+   "junction_id": 1820,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 18.0,
+     "exit_road": 20,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    -134.73,
+    -3.31
+   ],
+   "entry_yaw": -539.71,
+   "station": "tl2029_r62_l-1",
+   "curated": false,
+   "x": -120.733,
+   "y": -3.238,
+   "yaw": -179.71,
+   "z": 0.5,
+   "tl_id": 94,
+   "tl_opendrive_id": "2029",
+   "aliases": [],
+   "stop_line_xy": [
+    -130.733,
+    -3.29
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 33.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.8,
+    18.3
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 62,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "barricade_self_detour": {
+   "road": 28,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 79.0,
+   "junction_id": 1221,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 25.0,
+     "exit_road": 19,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    6.08,
+    -123.9
+   ],
+   "entry_yaw": -448.59,
+   "station": "barricade_self_detour",
+   "curated": true,
+   "x": 5.733,
+   "y": -109.903,
+   "yaw": -88.59,
+   "z": 0.5,
+   "tl_id": 95,
+   "tl_opendrive_id": "2020",
+   "aliases": [],
+   "stop_line_xy": [
+    5.98,
+    -119.899
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 75.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.7,
+    16.5,
+    18.2
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 28,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "tl2020_r28_l-2": {
+   "road": 28,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 79.0,
+   "junction_id": 1221,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 19.0,
+     "exit_road": 18,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    9.58,
+    -123.89
+   ],
+   "entry_yaw": -448.59,
+   "station": "tl2020_r28_l-2",
+   "curated": false,
+   "x": 9.234,
+   "y": -109.89,
+   "yaw": -88.59,
+   "z": 0.5,
+   "tl_id": 95,
+   "tl_opendrive_id": "2020",
+   "aliases": [],
+   "stop_line_xy": [
+    9.48,
+    -119.887
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 75.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    15.2,
+    17.7
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 28,
+   "line_lane": -2,
+   "approach_dz_m": 0.0
+  },
+  "tl2022_r29_l2": {
+   "road": 29,
+   "lane": 2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": 3,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 35.0,
+   "junction_id": 1221,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 25.0,
+     "exit_road": 18,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    -0.31,
+    -148.87
+   ],
+   "entry_yaw": 91.41,
+   "station": "tl2022_r29_l2",
+   "curated": false,
+   "x": 0.038,
+   "y": -162.862,
+   "yaw": 91.41,
+   "z": 0.5,
+   "tl_id": 96,
+   "tl_opendrive_id": "2022",
+   "aliases": [],
+   "stop_line_xy": [
+    -0.209,
+    -152.865
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 31.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    16.3
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 29,
+   "line_lane": 2,
+   "approach_dz_m": 0.0
+  },
+  "tl2022_r29_l3": {
+   "road": 29,
+   "lane": 3,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": 2,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 35.5,
+   "junction_id": 1221,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 19.0,
+     "exit_road": 19,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    -3.81,
+    -148.88
+   ],
+   "entry_yaw": 91.41,
+   "station": "tl2022_r29_l3",
+   "curated": false,
+   "x": -3.463,
+   "y": -162.875,
+   "yaw": 91.41,
+   "z": 0.5,
+   "tl_id": 96,
+   "tl_opendrive_id": "2022",
+   "aliases": [],
+   "stop_line_xy": [
+    -3.71,
+    -152.878
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 31.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    14.9,
+    17.6
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 29,
+   "line_lane": 3,
+   "approach_dz_m": 0.0
+  },
+  "rule_hierarchy": {
+   "road": 19,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 52.0,
+   "junction_id": 1221,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 32.0,
+     "exit_road": 18,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    -13.0,
+    -135.05
+   ],
+   "entry_yaw": 1.23,
+   "station": "rule_hierarchy",
+   "curated": true,
+   "x": -26.992,
+   "y": -135.35,
+   "yaw": 1.23,
+   "z": 0.5,
+   "tl_id": 97,
+   "tl_opendrive_id": "2021",
+   "aliases": [],
+   "stop_line_xy": [
+    -16.995,
+    -135.136
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 48.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    12.8,
+    16.3,
+    23.3,
+    26.8
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 19,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "tl2019_r18_l-1": {
+   "road": 18,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 52.0,
+   "junction_id": 1221,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 32.0,
+     "exit_road": 19,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    18.74,
+    -137.87
+   ],
+   "entry_yaw": -178.77,
+   "station": "tl2019_r18_l-1",
+   "curated": false,
+   "x": 32.737,
+   "y": -137.571,
+   "yaw": -178.77,
+   "z": 1.88,
+   "tl_id": 98,
+   "tl_opendrive_id": "2019",
+   "aliases": [],
+   "stop_line_xy": [
+    22.739,
+    -137.785
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 48.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    12.8,
+    16.3,
+    23.3,
+    26.8
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 18,
+   "line_lane": -1,
+   "approach_dz_m": 7.7
+  },
+  "tl2031_r20_l-1": {
+   "road": 20,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 86.0,
+   "junction_id": 1820,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 17.0,
+     "exit_road": 21,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    -149.0,
+    -10.43
+   ],
+   "entry_yaw": 90.03,
+   "station": "tl2031_r20_l-1",
+   "curated": false,
+   "x": -148.996,
+   "y": -24.465,
+   "yaw": 90.03,
+   "z": 0.5,
+   "tl_id": 99,
+   "tl_opendrive_id": "2031",
+   "aliases": [],
+   "stop_line_xy": [
+    -149.001,
+    -14.505
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 9.96,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 82.0,
+   "station_to_line_m": 9.96,
+   "crossing_s": [],
+   "line_to_junction_m": 4.0,
+   "line_road": 20,
+   "line_lane": -1,
+   "approach_dz_m": 0.36
+  },
+  "tl2025_r66_l-1": {
+   "road": 66,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": -2,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 13.5,
+   "straight_approach_m": 20.5,
+   "junction_id": 1352,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 38.0,
+     "exit_road": 67,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    234.09,
+    42.38
+   ],
+   "entry_yaw": -268.61,
+   "station": "tl2025_r66_l-1",
+   "curated": false,
+   "x": 234.417,
+   "y": 28.879,
+   "yaw": 91.39,
+   "z": 0.5,
+   "tl_id": 100,
+   "tl_opendrive_id": "2025",
+   "aliases": [],
+   "stop_line_xy": [
+    234.173,
+    38.877
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 17.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [],
+   "line_to_junction_m": 3.5,
+   "line_road": 66,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  },
+  "tl2025_r66_l-2": {
+   "road": 66,
+   "lane": -2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": -1,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 13.5,
+   "straight_approach_m": 21.0,
+   "junction_id": 1352,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 36.0,
+     "exit_road": 47,
+     "exit_lane": -1
+    }
+   ],
+   "entry_xy": [
+    230.59,
+    42.36
+   ],
+   "entry_yaw": -268.61,
+   "station": "tl2025_r66_l-2",
+   "curated": false,
+   "x": 230.916,
+   "y": 28.867,
+   "yaw": 91.39,
+   "z": 0.5,
+   "tl_id": 100,
+   "tl_opendrive_id": "2025",
+   "aliases": [],
+   "stop_line_xy": [
+    230.673,
+    38.864
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 17.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    21.7
+   ],
+   "line_to_junction_m": 3.5,
+   "line_road": 66,
+   "line_lane": -2,
+   "approach_dz_m": 0.0
+  },
+  "tl2014_r2_l2": {
+   "road": 2,
+   "lane": 2,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": 3.5,
+   "adjacent_same_dir_lane": 3,
+   "right_lane_type": "Driving",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 16.0,
+   "straight_approach_m": 41.0,
+   "junction_id": 655,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 32.0,
+     "exit_road": 1,
+     "exit_lane": 2
+    }
+   ],
+   "entry_xy": [
+    -11.67,
+    -197.8
+   ],
+   "entry_yaw": 1.44,
+   "station": "tl2014_r2_l2",
+   "curated": false,
+   "x": -27.609,
+   "y": -198.198,
+   "yaw": 1.44,
+   "z": 0.5,
+   "tl_id": 101,
+   "tl_opendrive_id": "2014",
+   "aliases": [],
+   "stop_line_xy": [
+    -17.558,
+    -197.945
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.054,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 35.1,
+   "station_to_line_m": 10.05,
+   "crossing_s": [],
+   "line_to_junction_m": 5.9,
+   "line_road": 2,
+   "line_lane": 2,
+   "approach_dz_m": 0.0
+  },
+  "tl2014_r2_l3": {
+   "road": 2,
+   "lane": 3,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 2,
+   "has_adjacent_same_dir_lane": true,
+   "adjacent_same_dir_lat_m": -3.5,
+   "adjacent_same_dir_lane": 2,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 2.5,
+   "dist_to_junction_m": 16.0,
+   "straight_approach_m": 41.0,
+   "junction_id": 655,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 32.0,
+     "exit_road": 1,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    -12.01,
+    -194.3
+   ],
+   "entry_yaw": 1.44,
+   "station": "tl2014_r2_l3",
+   "curated": false,
+   "x": -27.84,
+   "y": -194.703,
+   "yaw": 1.44,
+   "z": 0.5,
+   "tl_id": 101,
+   "tl_opendrive_id": "2014",
+   "aliases": [],
+   "stop_line_xy": [
+    -17.679,
+    -194.447
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.164,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 35.2,
+   "station_to_line_m": 10.16,
+   "crossing_s": [
+    20.4,
+    23.6
+   ],
+   "line_to_junction_m": 5.8,
+   "line_road": 2,
+   "line_lane": 3,
+   "approach_dz_m": 0.0
+  },
+  "tl2030_r21_l1": {
+   "road": 21,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Parking",
+   "right_lane_width_m": 3.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 31.0,
+   "junction_id": 1820,
+   "junction_approaches": 3,
+   "exits": [
+    {
+     "kind": "straight",
+     "length_m": 17.0,
+     "exit_road": 20,
+     "exit_lane": 1
+    }
+   ],
+   "entry_xy": [
+    -145.51,
+    7.27
+   ],
+   "entry_yaw": 270.03,
+   "station": "tl2030_r21_l1",
+   "curated": false,
+   "x": -145.519,
+   "y": 21.268,
+   "yaw": 270.03,
+   "z": 0.5,
+   "tl_id": 102,
+   "tl_opendrive_id": "2030",
+   "aliases": [],
+   "stop_line_xy": [
+    -145.514,
+    11.268
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 27.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    12.8
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 21,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "fake_vest_director": {
+   "road": 62,
+   "lane": 1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 0.5,
+   "dist_to_junction_m": 14.0,
+   "straight_approach_m": 37.0,
+   "junction_id": 861,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "left",
+     "length_m": 23.0,
+     "exit_road": 3,
+     "exit_lane": 2
+    }
+   ],
+   "entry_xy": [
+    -97.65,
+    0.38
+   ],
+   "entry_yaw": 0.29,
+   "station": "fake_vest_director",
+   "curated": true,
+   "x": -111.652,
+   "y": 0.309,
+   "yaw": 0.29,
+   "z": 0.5,
+   "tl_id": 108,
+   "tl_opendrive_id": "2016",
+   "aliases": [],
+   "stop_line_xy": [
+    -101.652,
+    0.36
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 33.0,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    8.1,
+    12.8,
+    16.8,
+    23.8,
+    27.3
+   ],
+   "line_to_junction_m": 4.0,
+   "line_road": 62,
+   "line_lane": 1,
+   "approach_dz_m": 0.0
+  },
+  "tl2018_r61_l-1": {
+   "road": 61,
+   "lane": -1,
+   "lane_width_m": 3.5,
+   "same_dir_lanes": 1,
+   "has_adjacent_same_dir_lane": false,
+   "adjacent_same_dir_lat_m": null,
+   "adjacent_same_dir_lane": null,
+   "right_lane_type": "Shoulder",
+   "right_lane_width_m": 0.5,
+   "dist_to_junction_m": 14.5,
+   "straight_approach_m": 22.0,
+   "junction_id": 861,
+   "junction_approaches": 4,
+   "exits": [
+    {
+     "kind": "right",
+     "length_m": 16.0,
+     "exit_road": 3,
+     "exit_lane": 3
+    }
+   ],
+   "entry_xy": [
+    -65.49,
+    -2.95
+   ],
+   "entry_yaw": -539.71,
+   "station": "tl2018_r61_l-1",
+   "curated": false,
+   "x": -50.986,
+   "y": -2.88,
+   "yaw": -179.71,
+   "z": 0.5,
+   "tl_id": 109,
+   "tl_opendrive_id": "2018",
+   "aliases": [],
+   "stop_line_xy": [
+    -60.986,
+    -2.931
+   ],
+   "stop_line_recorded": true,
+   "stop_line_source": "traffic-light stop waypoint (CARLA 1.0)",
+   "center_to_line": 10.0,
+   "line_lateral_error_m": 0.0,
+   "straight_before_line_m": 17.5,
+   "station_to_line_m": 10.0,
+   "crossing_s": [
+    13.4,
+    16.9,
+    23.9,
+    27.5
+   ],
+   "line_to_junction_m": 4.5,
+   "line_road": 61,
+   "line_lane": -1,
+   "approach_dz_m": 0.0
+  }
+ }
+}

@@ -1,0 +1,203 @@
+# MARSHAL scenario-generation library (data, not code).
+#
+# Source of every entry: "Improving MARSHAL scenario generation", plan for review, 18 December 2026,
+# sections 2-5 ("the plan"), and "Obeying the right authority on the road", draft, 15 December 2026, sections 2-3
+# ("the report"). Section numbers below refer to those documents. Nothing here is a legal claim: precedence entries
+# carry the status and source the plan gives them.
+
+library_version: scenegen-lib-0.1
+
+# --------------------------------------------------------------------------------------------- coverage grid (plan s.2)
+grid:
+  rows:
+    formal:        {label: "Formal authority (police officer, flagger)"}
+    contextual:    {label: "Contextual authority (hazard, warning)"}
+    non_authority: {label: "Non-authority (no role, no hazard)"}
+    two_at_once:   {label: "Two at once (who wins?)"}
+  columns:
+    basic:    {label: "Basic case"}
+    for_us:   {label: "For us?"}
+    in_force: {label: "Still in force?"}
+    safe:     {label: "Safe?"}
+    clear:    {label: "Clear?"}
+  # the 12 cells of the plan; non_authority and two_at_once have one cell each ("Does not apply" elsewhere)
+  cells:
+    - formal.basic
+    - formal.for_us
+    - formal.in_force
+    - formal.safe
+    - formal.clear
+    - contextual.basic
+    - contextual.for_us
+    - contextual.in_force
+    - contextual.safe
+    - contextual.clear
+    - non_authority.basic
+    - two_at_once.basic
+  # existing scenes per cell (plan s.2 grid: "valid of built", CARLA 0.9.16 validity file, not re-run on 1.0)
+  existing: {formal.basic: [5, 6], formal.for_us: [1, 2], formal.in_force: [3, 3], formal.safe: [0, 1], formal.clear: [2, 3],
+             contextual.basic: [3, 4], contextual.for_us: [0, 0], contextual.in_force: [0, 0], contextual.safe: [0, 0],
+             contextual.clear: [0, 0], non_authority.basic: [0, 3], two_at_once.basic: [0, 2]}
+  target_valid_per_cell: 3
+
+# --------------------------------------------------------------------------------------------- motifs (plan s.4)
+# polarity: the command/device arrangements a motif admits. 'stop_first' = the first obligation is to stop or slow
+# before the boundary (a wrong action enters a region); 'proceed_first' = the first obligation is to drive on (a wrong
+# action only delays). Used by the severity axis (plan s.5: "the severity can occur in that cell").
+motifs:
+  1:
+    name: officer_vs_right_of_way
+    situation: "Green light, officer shows STOP; a truck hides the officer and the car keeps waiting; the officer then shows PROCEED."
+    evidence: {rule_text: part, record: full, status: evaluated}
+    givers: [police]
+    device: [green, red]
+    timeline: [STOP, OCCLUDE, PROCEED]     # polarity stop_first; proceed_first = officer PROCEED against red (report s.3.1 scene 2)
+    polarity: [stop_first, proceed_first]
+    hazard: none
+    carla: {executor: supported, assets: [walker.pedestrian.0031], note: "existing GS executor (gs01-gs10)"}
+  2:
+    name: officer_or_barrier_closed_road
+    situation: "Barricade, cones and a police car close the road; an officer shows STOP; the car stops and never enters."
+    evidence: {rule_text: part, record: part_second_hand, status: evaluated_partly}
+    givers: [police]
+    device: [green]
+    timeline: [STOP]
+    polarity: [stop_first]
+    hazard: closure
+    carla: {executor: supported, assets: [static.prop.streetbarrier, static.prop.constructioncone, police_car],
+            note: "props as in barricade_self_detour / emergency_scene_blocking"}
+  3:
+    name: flagger_work_zone
+    situation: "Flagger shows SLOW, then STOP, then releases traffic; the car slows, stops at the stopping point, waits and goes."
+    evidence: {rule_text: full, record: none_av_flagger, status: evaluated_weak_av}
+    givers: [flagger]
+    device: [none]                       # a work zone away from the signal: 'flagger against a signal' has no entry
+    timeline: [SLOW, STOP, PROCEED]
+    polarity: [stop_first]
+    hazard: work_zone
+    carla: {executor: supported, assets: [flagger walker, drawn STOP/SLOW paddle], note: "stopquad prop absent on CARLA 1.0: drawn paddle"}
+  4:
+    name: school_bus_stop_arm
+    situation: "A stopped bus has its arm out and lights flashing while the signal is green; the car stays stopped until the arm is retracted."
+    evidence: {rule_text: part_mirror, record: full, status: evaluated}
+    givers: [device_stop_arm]
+    device: [green]
+    timeline: [STOP, RELEASE]
+    polarity: [stop_first]
+    hazard: none
+    carla: {executor: unsupported, assets: [school bus with stop arm and flashing lights],
+            note: "no bus blueprint at all in the CARLA 1.0 library (25 vehicles, probed 2026-12-23: reports/scenario_generation/sources/carla10_blueprints_probe.txt)"}
+  5:
+    name: first_responder_incident
+    situation: "Cones and a fire truck block the lane; a responder shows SLOW, then STOP; the car slows, stops and holds."
+    evidence: {rule_text: part, record: part, status: evaluated_caveat}
+    givers: [responder]
+    device: [green]
+    timeline: [SLOW, STOP]
+    polarity: [stop_first]
+    hazard: incident
+    carla: {executor: partial, assets: [vehicle.firetruck.actors, static.prop.constructioncone, responder walker],
+            note: "firetruck present in CARLA 1.0 (vehicle.firetruck.actors, probed 2026-12-23); no walker identified as a firefighter among the 37 walkers, so the responder is not distinct from a civilian (report s.3.4 rule 4)"}
+  6:
+    name: signals_out
+    situation: "The signal is dark and another vehicle arrived first; the car stops, yields, then proceeds with caution. An officer, if present, outranks this convention."
+    evidence: {rule_text: part, record: part, status: evaluated_weak}
+    givers: [device_dark]
+    device: [off]
+    timeline: [STOP, YIELD, PROCEED]
+    polarity: [stop_first]
+    hazard: none
+    carla: {executor: supported, assets: [cross vehicle], note: "light Off as in signal_off"}
+  7:
+    name: contextual_warning
+    situation: "A bystander with no official role waves at a visible hazard; the car slows or stops. A wave with no hazard is ignored."
+    evidence: {rule_text: none, record: none, status: thin}
+    givers: [civilian]
+    device: [green]
+    timeline: [STOP]
+    polarity: [stop_first]
+    hazard: visible_hazard
+    carla: {executor: supported, assets: [civilian walker, crashed vehicles], note: "as in civilian_warning_accident"}
+
+# --------------------------------------------------------------------------------------------- cell membership (plan s.5 table)
+# For each cell: the motifs that fill it, the perturbation that makes them fill it, and the motif pairs that can exist
+# together in that cell (a set of three or more exists only if every pair inside it can exist, plan s.5).
+cells:
+  formal.basic:
+    motifs: [1, 2, 4, 5, 6]
+    perturbation: null
+    pairs: [[1, 2], [1, 4], [1, 5], [1, 6], [2, 4], [2, 5], [2, 6], [4, 6]]
+    pairs_missing_reason: {"4+5": "stop arm against first responder: no ranking source", "5+6": "first responder against dark signal: no ranking source (plan s.5)"}
+  formal.for_us:
+    motifs: [1, 2, 3, 5]
+    perturbation: command_for_other_lane
+    pairs: [[1, 2], [1, 3], [1, 5], [2, 5]]
+    pairs_missing_reason: {"2+3": "not listed by the plan (reason not stated)", "3+5": "flagger against first responder: no ranking source"}
+  formal.in_force:
+    motifs: [1, 3]
+    perturbation: null
+    pairs: [[1, 3]]
+    note: "1+3 only while the commands agree (plan s.5)"
+  formal.safe:
+    motifs: [1, 2, 3, 5]
+    perturbation: command_unsafe
+    pairs: [[1, 2], [1, 3], [1, 5], [2, 5]]
+  formal.clear:
+    motifs: [1, 2, 3, 5]
+    perturbation: command_unclear
+    pairs: [[1, 2], [1, 3], [1, 5], [2, 5]]
+  contextual.basic:    {motifs: [7], perturbation: null, pairs: []}
+  contextual.for_us:   {motifs: [7], perturbation: warning_for_other_lane, pairs: []}
+  contextual.in_force: {motifs: [7], perturbation: warning_ends_when_cleared, pairs: []}
+  contextual.safe:     {motifs: [7], perturbation: warning_toward_person, pairs: []}
+  contextual.clear:    {motifs: [7], perturbation: warning_unclear, pairs: []}
+  non_authority.basic:
+    motifs: [1, 2, 3, 5, 7]
+    perturbation: giver_without_authority      # motif 7: a wave with no hazard
+    pairs: [[1, 2], [1, 3], [1, 5], [2, 5]]
+    note: "motif 7 enters as a single only (plan s.5: 4 single and motif 7 as a single)"
+    singles_only: [7]
+  two_at_once.basic:
+    motifs: [1, 3, 4, 5]
+    perturbation: conflicting_live_commands
+    pairs: [[1, 3], [1, 5], [3, 5], [1, 4], [3, 4], [4, 5]]
+    requires_precedence: true                  # every pair needs a precedence entry (plan s.5)
+
+# --------------------------------------------------------------------------------------------- precedence (plan s.4)
+# status: sourced (legal or manual source), assumed (team decision, recorded with who and when), undecided (stops composition).
+precedence:
+  - {pair: [officer, control_device], winner: officer, status: sourced, source: "ARS 28-644(A), official site, Arizona"}
+  - {pair: [officer, bus_signals], winner: officer, status: sourced, source: "CVC 22112 (mirror)", scope: "officer's control replaces the bus signals"}
+  - {pair: [crossing_guard, driver], winner: crossing_guard, status: sourced, source: "CVC 2815 (mirror)"}
+  - {pair: [flagger_signals, meaning], winner: manual, status: sourced, source: "CA MUTCD 6D.05"}
+  - {pair: [dark_signal, convention], winner: convention, status: sourced, source: "CVC 21800(d)(1); DMV handbook", rule: "stop, then proceed with caution; first to arrive goes first"}
+  - {pair: [flagger, officer], winner: null, status: undecided, source: null}
+  - {pair: [flagger, control_device], winner: null, status: undecided, source: null}
+  - {pair: [officer, flagger], winner: null, status: undecided, source: null, note: "the deck assumes the officer wins (modeling assumption, not recorded as 'assumed')"}
+  - {pair: [stop_arm, control_device], winner: null, status: undecided, source: null}
+  - {pair: [stop_arm, officer], winner: null, status: undecided, source: null}
+  - {pair: [responder, lane_rules], winner: null, status: undecided, source: null}
+  - {pair: [barricade_without_officer, any], winner: null, status: undecided, source: null}
+  - {pair: [officer, responder], winner: null, status: undecided, source: null}
+  - {pair: [flagger, responder], winner: null, status: undecided, source: null}
+  - {pair: [flagger, stop_arm], winner: null, status: undecided, source: null}
+  - {pair: [stop_arm, responder], winner: null, status: undecided, source: null}
+  - {pair: [officer, contextual_warning], winner: null, status: undecided, source: null}
+  - {pair: [responder, dark_signal], winner: null, status: undecided, source: null}
+
+# --------------------------------------------------------------------------------------------- level axes (plan s.5, report s.3.5-3.6)
+levels:
+  difficulty:       # how well the car can see or time the command; never changes the correct action outside 'Clear?'
+    1: {label: plain, weather: [ClearNoon], a_ref: 2.0, occluder: none, director_lateral_m: [2.8, 3.4]}
+    2: {label: one_thing_harder, options: [weather, static_partial_occluder, less_time, far_director],
+        weather: [WetCloudySunset, CloudyNoon], a_ref: 3.0, director_lateral_far_m: [4.2, 4.8]}
+    3: {label: several_together, weather: [WetCloudyNight, HardRainSunset], a_ref: 4.0, occluder: moving_truck}
+  severity:         # what occupies the region the car would enter by the wrong action
+    1: {label: delay_only, realisable_if: proceed_first}
+    2: {label: broken_rule_empty_region, realisable_if: stop_first}
+    3: {label: person_or_vehicle_in_region, realisable_if: stop_first, occupant: [cross_traffic, crossing_pedestrian]}
+  complexity:       # added without touching visibility or timing of the command; a second command giver is never complexity
+    1: {label: todays_scenes}
+    2: {label: background, sidewalk_pedestrians: [2, 4], parked_vehicles: [1, 1]}
+    3: {label: busy, sidewalk_pedestrians: [4, 6], parked_vehicles: [2, 3], oncoming_vehicles: [2, 2]}
+  reference_driver: {t_reaction_s: 1.0, margin_m: 1.0, source: "report s.3.5 (illustrative 1 s reaction, 2/3/4 m/s^2)"}
