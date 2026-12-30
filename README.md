@@ -399,6 +399,17 @@ flips the answer by adding a real hazard the civilian is reacting to:
 
 ---
 
+## CARLA 1.0 branch
+
+This branch (`carla10/scenegen-intervention-20261230`) runs on **CARLA 1.0 (Unreal Engine 5)** and adds the scenario
+generator, the generated-scene runner and the paired gesture-intervention runner. It is based on the `carla-1.0` line and
+does not contain the four commits that `main` gained afterwards (MARSHAL Score tables, the GREEN STOP approach protocol
+and their tests); the sections below describe the CARLA 0.9.16 suite as it stood at the branch point.
+
+- Install, start the simulator, generate, run, edit and grade one scene: [docs/QUICK_START_CARLA10.md](docs/QUICK_START_CARLA10.md)
+- Code map, how to add scenes, actors, events and models, branch workflow, known issues: [docs/COLLABORATION_GUIDE.md](docs/COLLABORATION_GUIDE.md)
+- Pinned files: `python scripts/verify_pins.py`
+
 ## Install
 
 1. **CARLA 0.9.16** — download the packaged release (or use a source build) and
