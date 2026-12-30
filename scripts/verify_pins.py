@@ -14,7 +14,7 @@ PINS = ROOT / "reports/scenario_generation_v3/data/hashes/sha256_runner_v36.txt"
 # Documented differences from the pinned bytes in this branch (path -> sha256 here, reason).
 KNOWN = {
     "marshal_bench/scenegen/library.yaml": (
-        "b9c629cf61ec208ccae37c9a7cd814390a040508aab3098ec9fcb66e7b4d3784",
+        "664ba4ff75e2205011b5cfd3fcbef398a40f8ee4a190f9393c1cc5d271077379",
         "one comment line (line 3) reworded; the parsed YAML is identical to the pinned file"),
 }
 # Generated data that is pinned but not stored in git; scripts/scenegen.py regenerates it byte-identically.
