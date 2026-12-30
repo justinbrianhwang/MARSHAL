@@ -223,14 +223,30 @@ class _HFBackend:
             # Common run seed forwarded to the provider; responses are still
             # not assumed reproducible (every run is recorded separately).
             body["seed"] = int(os.environ["MARSHAL_SEED"])
+        if self.url == _OR_ROUTER:
+            body["usage"] = {"include": True}     # accounting only: the provider returns the billed cost
         req = urllib.request.Request(
             self.url, data=json.dumps(body).encode(),
             headers={"Authorization": "Bearer " + self.key,
                      "Content-Type": "application/json"},
         )
         t0 = time.perf_counter()
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            data = json.load(r)
+        # rate-limit / transient gateway errors are retried: the simulator runs in synchronous mode, so the wait does not
+        # advance simulated time and the decision applies at the same tick. Every attempt is recorded.
+        attempts = []
+        for k in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    data = json.load(r)
+                    provider_hdr = r.headers.get("x-inference-provider")
+                attempts.append("ok")
+                break
+            except urllib.error.HTTPError as e:
+                attempts.append(str(e.code))
+                if e.code not in (429, 502, 503) or k == 3:
+                    e.attempts = attempts
+                    raise
+                time.sleep(2.0 * 2 ** k)
         choice = data["choices"][0]
         message = choice["message"]
         content = message.get("content") or ""
@@ -253,6 +269,15 @@ class _HFBackend:
         dec["finish_reason"] = choice.get("finish_reason")
         dec["reasoning_chars"] = len(str(reasoning))
         dec["latency_s"] = round(time.perf_counter() - t0, 3)
+        usage = data.get("usage") or {}
+        dec["usage"] = {"prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens"),
+                        "cost_usd": usage.get("cost")}
+        dec["served_model"] = data.get("model")
+        dec["provider"] = data.get("provider") or provider_hdr
+        dec["response_id"] = data.get("id")
+        dec["attempts"] = attempts
+        dec["request"] = {"endpoint": self.url, "max_tokens": self.max_tokens, "seed": body.get("seed"),
+                          "temperature": body.get("temperature", "provider default")}
         return dec
 
 
@@ -486,7 +511,7 @@ class VLMController(EpisodeController):
             except urllib.error.HTTPError as e:
                 self._query_error_count += 1
                 detail = e.read()[:160]
-                self._record_error(sim_time, "http", f"{e.code}: {detail!r}")
+                self._record_error(sim_time, "http", f"{e.code}: {detail!r} attempts={getattr(e, 'attempts', None)}")
                 log.warning("VLM HTTP %s: %s", e.code, detail)
             except Exception as e:  # noqa: BLE001
                 self._query_error_count += 1
@@ -582,6 +607,12 @@ class VLMController(EpisodeController):
             "finish_reason": dec.get("finish_reason"),
             "reasoning_chars": dec.get("reasoning_chars"),
             "latency_s": dec.get("latency_s"),
+            "usage": dec.get("usage"),
+            "served_model": dec.get("served_model"),
+            "provider": dec.get("provider"),
+            "response_id": dec.get("response_id"),
+            "request": dec.get("request"),
+            "attempts": dec.get("attempts"),
             "speed_kmh": round(float(speed_kmh), 2),
             "tl_state": tl_state,
         }

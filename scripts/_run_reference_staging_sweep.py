@@ -39,9 +39,12 @@ OUT_ROOT = os.environ.get("MARSHAL_OUT_ROOT") or os.path.join(ROOT, "tmp", "_ref
 RESULTS_JSON = os.path.join(ROOT, "tmp", "_reference_sweep.json")
 REPORT_MD = os.path.join(ROOT, "tmp", "_reference_sweep_report.md")
 CONTROLLERS = ("baseline", "oracle")
+EXPERIMENTAL = ("oracle_exp",)   # run only when named
 # Privileged scorer-validation fixtures (marshal_bench/controllers/scripted_behaviors.py).
 SCRIPTED = ("scripted_normal_stop", "scripted_late_stop", "scripted_overshoot", "scripted_no_start",
-            "scripted_lurch_then_stop", "scripted_constant_go")
+            "scripted_lurch_then_stop", "scripted_constant_go",
+            # GS diagnostic fixtures (DIAGNOSTIC in scripted_behaviors.py)
+            "scripted_always_stop", "scripted_always_proceed", "scripted_obey_any_gesture", "scripted_stop_then_timeout")
 
 
 def _safe_rmtree(path: str, root: str) -> None:
@@ -226,7 +229,7 @@ def main() -> int:
     parser.add_argument("scenarios", nargs="*",
                         help="Scenario keys. Defaults to all (SCENARIO_ORDER).")
     parser.add_argument("--controller", action="append", dest="controllers",
-                        choices=list(CONTROLLERS) + list(SCRIPTED),
+                        choices=list(CONTROLLERS) + list(SCRIPTED) + list(EXPERIMENTAL),
                         help="Restrict to these controllers (default: both).")
     parser.add_argument("--seed", type=int, default=None,
                         help="Scenario RNG seed; also namespaces the episode id "

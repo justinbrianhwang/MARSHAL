@@ -45,9 +45,10 @@ def _env_python(env: str) -> str:
 
 PY = {env: _env_python(env) for env in ("marshal", "transfuser_ui", "interfuser_fl", "openemma")}  # one env per model family
 VLM = {"glm-4.5v": os.environ.get("MARSHAL_GLM_MODEL", "zai-org/GLM-4.5V"), "qwen2.5-vl": "Qwen/Qwen2.5-VL-72B-Instruct",
-       "qwen3-vl": "Qwen/Qwen3-VL-235B-A22B-Instruct"}
+       "qwen3-vl": "Qwen/Qwen3-VL-235B-A22B-Instruct",
+       "glm-4.6v": "openrouter:z-ai/glm-4.6v"}  # successor of glm-4.5v (delisted); reported as a separate model
 MODELS = ["oracle", "baseline", "transfuser", "tcp", "interfuser", "cilrs", "aim", "neat", "pid", "mpc",
-          "openemma", "glm-4.5v", "qwen2.5-vl", "qwen3-vl"]
+          "openemma", "glm-4.5v", "qwen2.5-vl", "qwen3-vl", "glm-4.6v"]
 
 
 # Oracle-assist ablation cells (docs/oracle_ablation.md): (model, level, query period or None = native cadence).

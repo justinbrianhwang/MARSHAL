@@ -13,7 +13,7 @@ import logging
 from typing import Any
 
 from marshal_bench.actors.gesture_engine import GestureID
-from marshal_bench.actors.scene_actors import spawn_crash_pileup
+from marshal_bench.actors.scene_actors import instructed_detour_side, spawn_crash_pileup
 from marshal_bench.scenarios._common import run_scenario
 from marshal_bench.utils.carla_api_compat import import_carla  # noqa: F401
 from marshal_bench.utils.logging_utils import EpisodeLogger
@@ -33,6 +33,7 @@ def _setup_extra_actors(
         distance=float(scene.get("crash_distance", 40.0)),
         n=int(scene.get("crash_vehicles", 4)),
         seed=int(config.get("seed", 0) or 0),
+        detour_side=instructed_detour_side(config),
     )
 
 

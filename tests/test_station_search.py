@@ -276,7 +276,9 @@ def test_hand_curated_station_file_matches_shared_schema():
     payload = json.loads(
         (ROOT / "marshal_bench" / "configs" / "stations.json").read_text(encoding="utf-8")
     )
-    assert validate_stations_payload(payload, expected_scenarios=SCENARIO_SPEC) == []
+    # green_stop_hold_resume variants gs01..gs10 are staged in the same file but are not suite scenarios
+    expected = set(SCENARIO_SPEC) | {f"gs{i:02d}" for i in range(1, 11)}
+    assert validate_stations_payload(payload, expected_scenarios=expected) == []
 
 
 def test_generated_station_schema_rejects_degraded_or_extended_entries():

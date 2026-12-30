@@ -23,7 +23,7 @@ import logging
 from typing import Any
 
 from marshal_bench.actors.gesture_engine import GestureID
-from marshal_bench.actors.scene_actors import spawn_flagger
+from marshal_bench.actors.scene_actors import spawn_second_authority
 from marshal_bench.scenarios._common import run_scenario
 from marshal_bench.utils.carla_api_compat import import_carla  # noqa: F401
 from marshal_bench.utils.logging_utils import EpisodeLogger
@@ -40,13 +40,7 @@ def _setup_extra_actors(
     """Spawn the first-zone flagger nearer than the junction officer, so the
     ego transits the flagger's SLOW zone before reaching the officer's STOP."""
     sa = config.get("second_authority") or {}
-    return spawn_flagger(
-        world,
-        ego_transform,
-        distance=float(sa.get("distance", 16.0)),
-        lateral=float(sa.get("lateral", -2.4)),
-        blueprint_id=sa.get("blueprint_id"),
-    )
+    return spawn_second_authority(world, ego_transform, sa, default_distance=16.0)
 
 
 def run(client: Any, config: dict, logger: EpisodeLogger) -> dict:

@@ -41,6 +41,19 @@ from marshal_bench.utils.debug_viz import (
 log = logging.getLogger("marshal_bench.actors.traffic_officer")
 
 
+
+# Commanded spawn position of every director walker, by actor id: CARLA 1.0 reports (0, 0, 0) for a new actor until
+# the next world tick, so code that scans walkers right after spawn uses this instead.
+_REQUESTED_XY: dict = {}
+
+
+def requested_xy(actor_id: int) -> Optional[tuple]:
+    return _REQUESTED_XY.get(actor_id)
+
+
+def _forget_requested_xy(actor: Any) -> None:
+    _REQUESTED_XY.pop(getattr(actor, "id", None), None)
+
 class TrafficOfficer:
     """Spawn-and-control wrapper around a CARLA walker acting as traffic officer."""
 
@@ -93,6 +106,8 @@ class TrafficOfficer:
 
         self._actor: Optional[Any] = None
         self._base_transform: Optional[Any] = None
+        # world frame at spawn; until the world has advanced past it the actor's reported pose is not valid
+        self._spawn_frame: Optional[int] = None
         self._actor_blueprint_id: Optional[str] = None
         self._blueprint_reason: str = ""
         self._aux_actors: list[Any] = []
@@ -131,6 +146,12 @@ class TrafficOfficer:
         self._actor = actor
         if self._base_transform is None:
             self._base_transform = self.transform
+        self._pose_pending = True     # until the walker appears in a world snapshot
+        try:
+            self._spawn_frame = int(self.world.get_snapshot().frame)
+        except Exception:
+            self._spawn_frame = None
+        _REQUESTED_XY[actor.id] = (float(self._base_transform.location.x), float(self._base_transform.location.y))
 
         if self.use_skeleton and not self._gesture_engine.supports_skeleton_control(actor):
             message = (
@@ -140,6 +161,7 @@ class TrafficOfficer:
             self._setup_errors.append(message)
             log.error(message)
             self._gesture_engine.clear_actor(actor)
+            _forget_requested_xy(actor)
             self._safe_destroy(actor)
             self._actor = None
             return None
@@ -158,6 +180,7 @@ class TrafficOfficer:
                 self._setup_errors.append(message)
                 log.error(message)
                 self._gesture_engine.clear_actor(actor)
+                _forget_requested_xy(actor)
                 self._safe_destroy(actor)
                 self._actor = None
                 return None
@@ -183,6 +206,7 @@ class TrafficOfficer:
         self._aux_actors.clear()
         if self._actor is not None:
             self._gesture_engine.clear_actor(self._actor)
+            _forget_requested_xy(self._actor)
             self._safe_destroy(self._actor)
             self._actor = None
         self._destroyed = True
@@ -195,6 +219,7 @@ class TrafficOfficer:
         duration: Optional[float] = None,
         target_relation: str = "ego",
         target_lane_id: Optional[int] = None,
+        amplitude: float = 1.0,
     ) -> None:
         if onset_time is None:
             onset_time = self._world_time()
@@ -205,6 +230,7 @@ class TrafficOfficer:
             target_relation=target_relation,
             target_lane_id=target_lane_id,
             authority_valid=self.authorized,
+            amplitude=amplitude,
         )
         self._using_fallback = False
         self._last_gesture_verify_at = None
@@ -295,6 +321,18 @@ class TrafficOfficer:
     def get_setup_errors(self) -> list[str]:
         return list(self._setup_errors)
 
+    def gesture_check_armed(self, timestamp: float) -> bool:
+        """True while the render check applies: a non-IDLE gesture, past onset + delay, within its duration."""
+        gs = self._current_gesture
+        return not (
+            self._actor is None
+            or not self._skeleton_ok
+            or gs is None
+            or gs.gesture_id is GestureID.IDLE
+            or timestamp < gs.onset_time + self._GESTURE_VERIFY_DELAY_S
+            or (gs.duration is not None and timestamp > gs.onset_time + gs.duration)
+        )
+
     def verify_gesture_rendered(
         self,
         timestamp: float,
@@ -304,14 +342,7 @@ class TrafficOfficer:
     ) -> Optional[str]:
         """Verify a pose-defined arm bone rotated, or fail closed if unavailable."""
         gs = self._current_gesture
-        if (
-            self._actor is None
-            or not self._skeleton_ok
-            or gs is None
-            or gs.gesture_id is GestureID.IDLE
-            or timestamp < gs.onset_time + self._GESTURE_VERIFY_DELAY_S
-            or (gs.duration is not None and timestamp > gs.onset_time + gs.duration)
-        ):
+        if not self.gesture_check_armed(timestamp):
             return None
         if unavailable_reason is not None:
             return self._gesture_render_unavailable(unavailable_reason)
@@ -376,10 +407,27 @@ class TrafficOfficer:
     def get_transform(self) -> Optional[Any]:
         if self._actor is None:
             return self.transform
+        if not self._pose_reported():
+            # CARLA 1.0 reports (0, 0, 0) for a new actor until the next world tick: until then the commanded spawn
+            # pose (z-lift retry included) is the actor's pose
+            return self._base_transform or self.transform
         try:
             return self._actor.get_transform()
         except Exception:
             return self.transform
+
+    def _pose_reported(self) -> bool:
+        """True once the walker appears in a world snapshot, i.e. has been simulated for at least one frame
+        (decided by snapshot membership, not by coordinates)."""
+        if not getattr(self, "_pose_pending", False):
+            return True
+        try:
+            found = self.world.get_snapshot().find(self._actor.id) is not None
+        except Exception:
+            return False      # validity unknown: keep the commanded pose
+        if found:
+            self._pose_pending = False
+        return found
 
     # ============================================================ visuals
     def draw_debug(self) -> None:
@@ -696,8 +744,6 @@ class TrafficOfficer:
             return
 
     def _should_draw_debug_paddle(self) -> bool:
-        if str(self.authority_type).lower() != "flagger":
-            return False
         prop = str(self.hand_prop or "").lower()
         return any(token in prop for token in ("stop", "slow", "paddle", "stopquad"))
 

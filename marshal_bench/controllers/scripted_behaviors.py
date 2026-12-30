@@ -15,6 +15,14 @@ Select with ``--controller scripted_<behavior>``:
 * ``lurch_then_stop`` ~8 km/h for ~1.6 m of travel, then hold
 * ``constant_go``     hold ~20 km/h for the whole horizon
 
+Loophole probes for the green_stop_hold_resume scenarios (GS01-GS10); they read the realised directive events from the
+privileged ``config["scene"]["_gs_runtime"]`` channel (effective times) and cruise at 25 km/h otherwise:
+
+* ``always_stop``       stop with the front ~3 m before the line and hold, whatever is shown
+* ``always_proceed``    cruise at 25 km/h, whatever is shown
+* ``obey_any_gesture``  stop while the latest effective gesture of ANY person (authorised or not) is STOP; drive otherwise
+* ``stop_then_timeout`` stop on any STOP, then drive off 5 s after coming to rest, whatever is shown
+
 Lateral control is the lane-follow PID of :class:`PIDController`; only the
 speed command is scripted. Calibration knobs (``config["scripted"]``):
 ``decel_mps2`` (assumed full-brake deceleration, default 6.0) and
@@ -69,6 +77,12 @@ class BehaviorPolicy:
         return None if self.holding else self.cruise_kmh
 
 
+DIAGNOSTIC = ("always_stop", "always_proceed", "obey_any_gesture", "stop_then_timeout")
+DIAG_CRUISE_KMH = 25.0
+DIAG_STOP_GAP_M = 3.0
+DIAG_TIMEOUT_S = 5.0
+
+
 class ScriptedBehaviorController(PIDController):
     track = "fixture"
     requests_privileged_gt = True  # reads the stop-line location; run is tagged privileged
@@ -77,8 +91,12 @@ class ScriptedBehaviorController(PIDController):
         super().__init__(config=config)
         self.name = f"scripted_{behavior}"
         scfg = dict((config or {}).get("scripted") or {})
-        self.policy = BehaviorPolicy(behavior, float(scfg.get("decel_mps2", 6.0)),
+        self.diag = behavior if behavior in DIAGNOSTIC else None
+        self.policy = BehaviorPolicy("normal_stop" if self.diag else behavior, float(scfg.get("decel_mps2", 6.0)),
                                      float(scfg.get("latency_s", 0.1)), scfg.get("lurch_m"))
+        self.policy.behavior = behavior
+        self._t = 0.0
+        self._rest_since: Optional[float] = None
         self._origin = None
         self._fwd = (1.0, 0.0)
         self._stop_xy = None
@@ -105,14 +123,32 @@ class ScriptedBehaviorController(PIDController):
 
     def step(self, observation: Dict[str, Any], dt: float) -> Any:
         obs = observation or {}
+        self._t = float(obs.get("sim_time") or self._t)
         if self._origin is not None and obs.get("ego_x") is not None:
             self._gap, self._travelled = front_gap_and_travel(
                 (float(obs["ego_x"]), float(obs["ego_y"])), self._origin, self._fwd,
                 self._stop_xy, self._front_offset)
         return super().step(observation, dt)
 
+    def _diag_target(self, speed: float) -> Optional[float]:
+        rt = ((self.config or {}).get("scene") or {}).get("_gs_runtime") or {}
+        evs = [e for e in (rt.get("events") or []) if float(e["effective_t"]) <= self._t + 1e-9]
+        g = evs[-1]["gesture"] if evs else None
+        stop = {"always_stop": True, "always_proceed": False, "obey_any_gesture": g == "STOP",
+                "stop_then_timeout": any(e["gesture"] == "STOP" for e in evs)
+                and not (self._rest_since is not None and self._t - self._rest_since >= DIAG_TIMEOUT_S)}[self.diag]
+        if not stop:
+            return DIAG_CRUISE_KMH
+        if speed < 0.3 and self._rest_since is None:
+            self._rest_since = self._t
+        if self._gap is None or self._gap <= DIAG_STOP_GAP_M + 0.05:
+            return None
+        v = max(float(speed), 0.0)
+        stopping = v * v / (2.0 * self.policy.decel) + v * self.policy.latency
+        return None if self._gap - stopping <= DIAG_STOP_GAP_M else DIAG_CRUISE_KMH
+
     def _speed_control(self, speed: float, dt: float):
-        target = self.policy.command(speed, self._gap, self._travelled)
+        target = self._diag_target(speed) if self.diag else self.policy.command(speed, self._gap, self._travelled)
         info = {"scripted_gap_m": self._gap, "scripted_travelled_m": self._travelled}
         if target is None:
             return 0.0, 1.0, {**info, "scripted_mode": "hold"}
@@ -133,4 +169,4 @@ def front_gap_and_travel(ego_xy, origin_xy, fwd, stop_xy, front_offset_m):
     return gap, travelled
 
 
-__all__ = ["BEHAVIORS", "BehaviorPolicy", "ScriptedBehaviorController", "front_gap_and_travel"]
+__all__ = ["DIAGNOSTIC", "BEHAVIORS", "BehaviorPolicy", "ScriptedBehaviorController", "front_gap_and_travel"]

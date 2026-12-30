@@ -797,6 +797,7 @@ def build_officer(
         duration=officer_cfg.get("duration"),
         target_relation=officer_cfg.get("target_relation", "ego"),
         target_lane_id=officer_cfg.get("target_lane_id"),
+        amplitude=float(officer_cfg.get("gesture_clarity") or 1.0),
     )
     officer.spawn()
     log.info(
@@ -807,6 +808,112 @@ def build_officer(
         officer_cfg.get("authorized", True),
     )
     return officer
+
+
+# ---------------------------------------------------------------------------
+# Observation validity of gesture windows (marshal_bench.scenegen.observation)
+# ---------------------------------------------------------------------------
+OBSERVATION_VERSION = "observation-1"
+
+
+def _render_counts(director: Any) -> Optional[tuple]:
+    try:
+        md = director.get_metadata() or {}
+        return int(md.get("gesture_render_checks_performed", 0)), int(md.get("gesture_render_checks_passed", 0))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _gesture_armed(director: Any, sim_time: float) -> bool:
+    fn = getattr(director, "gesture_check_armed", None)
+    try:
+        return bool(fn(sim_time)) if callable(fn) else False
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _xy_yaw(tf: Any) -> tuple:
+    return float(tf.location.x), float(tf.location.y), float(tf.rotation.yaw)
+
+
+def _observation_sample(role: str, director: Any, ctx: Any, sim_time: float, armed: bool,
+                        counts0: Optional[tuple], render_error: Optional[str]) -> Optional[dict]:
+    """One tick of one gesture actor: camera pose, actor pose, requested position, armed flag, check outcome."""
+    getter = getattr(director, "get_actor", None)
+    actor = getter() if callable(getter) else None
+    if actor is None:                               # no gesture actor (null officer)
+        return None
+    from marshal_bench.actors.traffic_officer import requested_xy
+    check = None
+    try:
+        cam = _xy_yaw(ctx.ego_camera.get_transform())
+    except Exception:  # noqa: BLE001
+        cam, check = (0.0, 0.0, 0.0), "unavailable"
+    try:
+        pose = _xy_yaw(director.get_transform()) if getattr(actor, "is_alive", True) else None
+    except Exception:  # noqa: BLE001
+        pose = None
+    counts1 = _render_counts(director)
+    if check is None:
+        if render_error and "unavailable" in render_error:
+            check = "unavailable"
+        elif counts0 is not None and counts1 is not None and counts1[0] > counts0[0]:
+            check = "pass" if counts1[1] > counts0[1] else "fail"
+    try:
+        gesture = str((director.get_metadata() or {}).get("gesture_id") or "IDLE")
+    except Exception:  # noqa: BLE001
+        gesture = "IDLE"
+    actor_id = int(getattr(actor, "id", -1))
+    return dict(role=role, actor_id=actor_id, t=float(sim_time), armed=bool(armed), gesture=gesture, cam=cam,
+                actor=pose, requested=requested_xy(actor_id), check=check)
+
+
+def _flush_observation(pending: list, trace_rec: Optional[dict], samples: dict, ctx: Any) -> None:
+    """Complete this tick's samples with the vehicle boxes of the trace record (sight-line occlusion)."""
+    from marshal_bench.scenegen import observation as ob
+    intended = set(getattr(ctx, "intended_occluder_ids", None) or ())
+    boxes = None if trace_rec is None else []      # None: trace unavailable, occlusion unknown (not "no vehicles")
+    for a in (trace_rec or {}).get("actors", []):
+        if a.get("role") == "ego" or not a.get("alive", True) or "x" not in a \
+                or not str(a.get("type_id", "")).startswith("vehicle"):
+            continue
+        ex, ey = a["bb_extent"][:2]
+        ox, oy = (a.get("bb_offset") or (0.0, 0.0))[:2]
+        boxes.append((f"{a['type_id'].split('.')[-1]}#{a['id']}", a["id"] in intended,
+                       ob.box(a["x"], a["y"], a["yaw"], ex, ey, ox, oy)))
+    for p in pending:
+        if p is None:
+            continue
+        lst = samples.setdefault((p["role"], p["actor_id"]), [])
+        req = p["requested"] or (lst[0].requested if lst else (p["actor"][:2] if p["actor"] else None))
+        if req is None:
+            continue
+        lst.append(ob.Sample(t=p["t"], gesture=p["gesture"], armed=p["armed"], cam=p["cam"], actor=p["actor"],
+                             requested=tuple(req), boxes=boxes, check=p["check"]))
+    pending.clear()
+
+
+def _observation_result(samples: dict, ego_contacts: list, contact_first_t: Optional[dict] = None) -> dict:
+    """Classify every armed gesture window of the episode. Without a reference run an unobserved window stays
+    UNVERIFIED (never a pass); only INVALID_* statuses become scene setup errors."""
+    from marshal_bench.scenegen import observation as ob
+    contact_ids = {oid for _, oid in ego_contacts}
+    first_t = contact_first_t or {}       # earliest ego contact time per other actor, uncapped
+    wins = []
+    for (role, actor_id), ss in samples.items():
+        for w in ob.windows(ss):
+            rec = ob.measure(w, ego_contact=actor_id in contact_ids, ego_contact_t=first_t.get(actor_id))
+            rec.update(role=role, actor_id=actor_id)
+            wins.append(rec)
+    errors = [
+        f"observation: {w['status']} ({w['role']} {w['gesture']} window {w['t_start']:.2f}-{w['t_end']:.2f} s, "
+        f"expected checks {w['expected_checks']}, executed {w['executed_checks']}, "
+        f"displacement {w['max_displacement_m']:.2f} m)"
+        for w in wins if w["status"] in ob.INVALID
+    ]
+    return {"version": OBSERVATION_VERSION, "status": ob.episode_status([w["status"] for w in wins]),
+            "windows": wins, "errors": errors,
+            "reference_needed": any(w["status"] == ob.UNVERIFIED for w in wins)}
 
 
 # ---------------------------------------------------------------------------
@@ -1401,6 +1508,319 @@ def _staging_drift_violations(
     return out
 
 
+# A blocking actor's first valid observation must come within this many world
+# frames after its spawn frame; otherwise its staging reference is an explicit
+# error (the actor vanished or never reported a pose).
+STAGING_REFERENCE_MAX_WAIT_FRAMES = 10
+# A blocking actor's movement is classified as with / without ego contact this
+# many frames after it is detected (collision callbacks can arrive late).
+STAGING_CONTACT_GRACE_FRAMES = 5
+# An ego collision with another actor explains a blocking actor's movement if
+# it happened within this many frames before the movement was detected (chain
+# push); an ego collision with the blocking actor itself explains it at any
+# earlier frame.
+STAGING_CONTACT_LOOKBACK_FRAMES = 60
+
+
+def _tf_dict(tf: Any) -> Optional[dict]:
+    try:
+        loc, rot = tf.location, tf.rotation
+        return {"x": round(float(loc.x), 3), "y": round(float(loc.y), 3),
+                "z": round(float(loc.z), 3), "yaw": round(float(rot.yaw), 2)}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _tf_xy(tf: Any) -> Optional[tuple]:
+    try:
+        return (float(tf.location.x), float(tf.location.y))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+class _SpawnRecorder:
+    """World proxy handed to ``setup_extra_actors`` only. Records, per spawned
+    actor id, the requested spawn transform and the world frame current at
+    spawn time; everything else is delegated to the real world."""
+
+    def __init__(self, world: Any) -> None:
+        self._world = world
+        self.requests: dict = {}
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._world, name)
+
+    def _record(self, actor: Any, tf: Any) -> Any:
+        key = _actor_id(actor) if actor is not None else None
+        if key is not None:
+            try:
+                frame = int(self._world.get_snapshot().frame)
+            except Exception:  # noqa: BLE001
+                frame = None
+            self.requests[key] = {"requested_spawn": _tf_dict(tf), "spawn_frame": frame, "_xy": _tf_xy(tf)}
+        return actor
+
+    def try_spawn_actor(self, blueprint: Any, transform: Any, *args: Any, **kwargs: Any) -> Any:
+        return self._record(self._world.try_spawn_actor(blueprint, transform, *args, **kwargs), transform)
+
+    def spawn_actor(self, blueprint: Any, transform: Any, *args: Any, **kwargs: Any) -> Any:
+        return self._record(self._world.spawn_actor(blueprint, transform, *args, **kwargs), transform)
+
+
+class BlockingStaging:
+    """Per-actor staging reference for route-blocking actors.
+
+    A pose read before the actor has been simulated for one world frame is
+    never used as a reference (CARLA 1.0 reports (0, 0, 0) until the next
+    tick). Validity is decided by frame number, not by coordinates, so an
+    actor legitimately placed at the origin is handled the same way.
+
+    For each actor the record keeps the requested transform (the last pose the
+    scene commanded: spawn, or the placement repair), the spawn frame, the
+    first valid observation frame and pose, the initial discrepancy (first
+    valid pose vs requested) and the largest subsequent displacement (live vs
+    first valid pose). Either distance above ``limit_m`` is a staging
+    violation; so is an actor with no valid observation within
+    ``max_wait_frames`` of its spawn frame, or by the end of the episode.
+
+    An actor not spawned through the recorder has no requested pose: its
+    reference is its pose in the setup snapshot if the snapshot contains it
+    (a simulated, valid pose), otherwise the reference fails explicitly.
+
+    A movement or loss is classified ``contact_grace_frames`` frames after it
+    is detected, so a collision callback that arrives late is still seen.
+    It is explained by ego contact only if the ego collided with this actor
+    at or before the detection frame, or with any actor within
+    ``contact_lookback_frames`` before it (collision frames are simulation
+    frames from the collision events, not the arrival time of callbacks). A
+    displacement found at the first valid observation happened during setup,
+    before the collision sensor existed, and is never explained by contact.
+    """
+
+    def __init__(self, actor_ids: list, requests: dict, setup_frame: Optional[int],
+                 setup_positions: Optional[dict] = None,
+                 limit_m: float = STAGING_DRIFT_LIMIT_M,
+                 max_wait_frames: int = STAGING_REFERENCE_MAX_WAIT_FRAMES,
+                 contact_grace_frames: int = STAGING_CONTACT_GRACE_FRAMES,
+                 contact_lookback_frames: int = STAGING_CONTACT_LOOKBACK_FRAMES) -> None:
+        self.limit_m = float(limit_m)
+        self.max_wait_frames = int(max_wait_frames)
+        self.contact_grace_frames = int(contact_grace_frames)
+        self.contact_lookback_frames = int(contact_lookback_frames)
+        self.records: dict = {}
+        self._queued: list = []        # [due_frame, rec, kind, metres, detected_frame]
+        self._immediate: list = []     # reference failures known at construction
+        setup_positions = setup_positions or {}
+        for key in actor_ids:
+            req = requests.get(key) or {}
+            spawn_frame = req.get("spawn_frame")
+            rec = {
+                "actor_id": key,
+                "requested_spawn": req.get("requested_spawn"),
+                "requested_final": req.get("requested_final") or req.get("requested_spawn"),
+                "_req_xy": (req.get("_final_xy") or (req["requested_final"]["x"], req["requested_final"]["y"])
+                            if req.get("requested_final")
+                            else req.get("_xy") or ((req["requested_spawn"]["x"], req["requested_spawn"]["y"])
+                                                     if req.get("requested_spawn") else None)),
+                "spawn_frame": spawn_frame,
+                "spawn_frame_source": "spawn",
+                "first_valid_frame": None,
+                "first_valid": None,
+                "initial_discrepancy_m": None,
+                "max_displacement_m": None,
+                "status": "pending",
+                "violations": [],
+                "_ref": None,
+                "_disp_flagged": False,
+            }
+            self.records[key] = rec
+            if spawn_frame is not None:
+                continue
+            if req.get("requested_spawn") is not None and setup_frame is not None:
+                # spawned through the recorder but its spawn frame could not be read: any frame after the setup
+                # frame is after its spawn
+                rec.update(spawn_frame=int(setup_frame), spawn_frame_source="setup_end")
+                continue
+            xy = setup_positions.get(key)
+            if xy is not None and setup_frame is not None and all(math.isfinite(v) for v in xy):
+                # not spawned through the recorder, but simulated: its setup-snapshot pose is valid
+                rec.update(spawn_frame_source="pre_existing", first_valid_frame=int(setup_frame),
+                           first_valid=[round(xy[0], 3), round(xy[1], 3)], max_displacement_m=0.0,
+                           status="established", _ref=(float(xy[0]), float(xy[1])))
+            else:
+                rec["spawn_frame_source"] = "unknown"
+                rec["status"] = "error"
+                rec["error"] = "no spawn record and absent from the setup snapshot"
+                self._immediate.append((rec, setup_frame))
+
+    def observe(self, frame: Optional[int], positions: dict, contacts: Any = ()) -> list:
+        """Feed one world frame. ``positions`` maps actor id -> (x, y) as seen
+        in that frame's snapshot (an absent key = actor absent); ``contacts`` is
+        every ego collision so far as ``(simulation frame, other actor id)``.
+        Returns the violations classified in this call: ``[(actor_id, kind,
+        metres_or_None, explained_by_ego_contact), ...]``."""
+        if frame is None:
+            return []
+        new = self._flush_immediate(frame)
+        for key, rec in self.records.items():
+            if rec["status"] == "error":
+                continue
+            if key in positions and positions[key] is None:
+                continue              # present but unreadable this frame
+            xy = positions.get(key)
+            if xy is not None and not all(math.isfinite(v) for v in xy):
+                xy = None
+            if rec["first_valid_frame"] is None:
+                spawn_frame = rec["spawn_frame"]
+                if frame <= spawn_frame:
+                    continue          # not yet simulated: no valid pose exists
+                if xy is None:
+                    if frame - spawn_frame > self.max_wait_frames:
+                        new.append(self._fail(rec, frame, f"no valid observation within {self.max_wait_frames} "
+                                                          f"frames of spawn frame {spawn_frame} (actor absent)"))
+                    continue
+                rec["first_valid_frame"] = int(frame)
+                rec["first_valid"] = [round(xy[0], 3), round(xy[1], 3)]
+                rec["_ref"] = (float(xy[0]), float(xy[1]))
+                rec["max_displacement_m"] = 0.0
+                rec["status"] = "established"
+                req = rec["_req_xy"]
+                if req is not None:
+                    disc = math.hypot(xy[0] - req[0], xy[1] - req[1])
+                    rec["initial_discrepancy_m"] = round(disc, 3)
+                    if disc > self.limit_m:
+                        self._queue(rec, "initial_displacement", disc, frame)
+                continue
+            if xy is None:
+                if rec["status"] != "lost":
+                    rec["status"] = "lost"
+                    self._queue(rec, "actor_lost", None, frame)
+                continue
+            ref = rec["_ref"]
+            disp = math.hypot(xy[0] - ref[0], xy[1] - ref[1])
+            rec["max_displacement_m"] = round(max(rec["max_displacement_m"] or 0.0, disp), 3)
+            if disp > self.limit_m and not rec["_disp_flagged"]:
+                rec["_disp_flagged"] = True
+                self._queue(rec, "displacement", disp, frame)
+        due = [q for q in self._queued if frame >= q[0]]
+        self._queued = [q for q in self._queued if frame < q[0]]
+        for _due, rec, kind, metres, detected in due:
+            new.append(self._violation(rec, kind, metres, detected, frame, self._explained(rec, kind, detected, contacts)))
+        return new
+
+    def _explained(self, rec: dict, kind: str, detected: int, contacts: Any) -> bool:
+        if kind == "initial_displacement":
+            return False
+        for c_frame, other in contacts or ():
+            if c_frame is None or c_frame > detected:
+                continue
+            if other == rec["actor_id"] or c_frame >= detected - self.contact_lookback_frames:
+                return True
+        return False
+
+    def pending_classification(self) -> bool:
+        return bool(self._queued)
+
+    def finish(self, frame: Optional[int], contacts: Any = ()) -> list:
+        """End of the episode: a reference never established is an explicit
+        failure; movements still inside the contact grace window are
+        classified now."""
+        new = self._flush_immediate(frame)
+        for rec in self.records.values():
+            if rec["status"] == "pending":
+                new.append(self._fail(rec, frame, "episode ended before a valid observation"))
+        for _due, rec, kind, metres, detected in self._queued:
+            new.append(self._violation(rec, kind, metres, detected, frame, self._explained(rec, kind, detected, contacts)))
+        self._queued = []
+        return new
+
+    def _flush_immediate(self, frame: Optional[int]) -> list:
+        out = [self._violation(rec, "reference_failed", None, f if f is not None else frame, frame, False)
+               for rec, f in self._immediate]
+        self._immediate = []
+        return out
+
+    def _fail(self, rec: dict, frame: Optional[int], reason: str) -> tuple:
+        rec["status"] = "error"
+        rec["error"] = reason
+        return self._violation(rec, "reference_failed", None, frame, frame, False)
+
+    def _queue(self, rec: dict, kind: str, metres: Optional[float], frame: int) -> None:
+        self._queued.append([int(frame) + self.contact_grace_frames, rec, kind, metres, int(frame)])
+
+    @staticmethod
+    def _violation(rec: dict, kind: str, metres: Optional[float], detected: Optional[int],
+                   classified: Optional[int], ego_contact: bool) -> tuple:
+        rec["violations"].append({"kind": kind,
+                                  "frame": None if detected is None else int(detected),
+                                  "classified_frame": None if classified is None else int(classified),
+                                  "metres": None if metres is None else round(metres, 2),
+                                  "explained_by_ego_contact": bool(ego_contact)})
+        return (rec["actor_id"], kind, metres, bool(ego_contact))
+
+    def summary(self) -> list:
+        return [{k: v for k, v in r.items() if not k.startswith("_")} for r in self.records.values()]
+
+
+def _snapshot_positions(world: Any, actors: Any) -> tuple:
+    """(frame, {actor id: (x, y) or None}) from one world snapshot; actors
+    absent from the snapshot are left out; a present actor whose pose cannot
+    be read maps to None (no information for that frame)."""
+    snap = world.get_snapshot()
+    frame = int(snap.frame)
+    out: dict = {}
+    for actor in actors or ():
+        key = _actor_id(actor)
+        if key is None:
+            continue
+        try:
+            a_snap = snap.find(key)
+        except Exception:  # noqa: BLE001
+            out[key] = None   # lookup failed: no information for this frame (not "absent")
+            continue
+        if a_snap is None:
+            continue
+        try:
+            loc = a_snap.get_transform().location
+            out[key] = (float(loc.x), float(loc.y))
+        except Exception:  # noqa: BLE001
+            out[key] = None   # present but unreadable in this frame: no information (neither absent nor a pose)
+    return frame, out
+
+
+def _staging_message(key: Any, kind: str, metres: Optional[float]) -> str:
+    if kind == "displacement":
+        return f"staging integrity: blocking actor {key} moved {metres:.1f} m with no ego contact"
+    if kind == "initial_displacement":
+        return (f"staging integrity: blocking actor {key} first observed {metres:.1f} m "
+                f"from its requested transform")
+    if kind == "actor_lost":
+        return f"staging integrity: blocking actor {key} disappeared with no ego contact"
+    return f"staging integrity: blocking actor {key} staging reference not established"
+
+
+def staging_setup_errors(violations: list) -> list:
+    """Setup errors for classified staging violations ``(id, kind, metres,
+    explained_by_ego_contact)``. Ego contact explains a moved or lost actor (no error,
+    as before); it never explains a missing reference."""
+    return [_staging_message(k, kind, m) for k, kind, m, contact in violations
+            if not contact or kind == "reference_failed"]
+
+
+def _log_staging_violations(logger: Any, violations: list, sim_time: float, setup_errors: list) -> None:
+    for key, kind, metres, contact in violations:
+        logger.log_event(
+            "staging_integrity_violation", sim_time=sim_time,
+            actor_id=key, kind=kind,
+            drift_m=None if metres is None else round(metres, 2),
+            explained_by_ego_contact=contact,
+        )
+    for message in staging_setup_errors(violations):
+        if message not in setup_errors:
+            setup_errors.append(message)
+        log.warning(message)
+
+
 def _project_from_origin(loc: Any, origin: Any, fwd: Any, right: Any) -> tuple[float, float]:
     try:
         dx = float(loc.x) - float(origin.x)
@@ -1968,11 +2388,15 @@ def run_scenario(
             "valid": setup_extra_actors is None,
             "errors": [],
         }
-        blocking_staged_xy: dict = {}
+        blocking_staging = None
+        spawn_recorder = None
         if setup_extra_actors is not None:
             try:
+                from marshal_bench.actors.scene_actors import pop_feasibility_reports as _clear_reports
+                _clear_reports()   # reports of an earlier episode in this process
+                spawn_recorder = _SpawnRecorder(world)
                 extra = setup_extra_actors(
-                    world, ctx.ego, ego_transform, ctx.officer, config
+                    spawn_recorder, ctx.ego, ego_transform, ctx.officer, config
                 )
                 blocking = getattr(extra, "blocking_actors", None)
                 ctx.extra_actors = [a for a in (extra or []) if a is not None]
@@ -1992,7 +2416,24 @@ def run_scenario(
                     ctx.blocking_actors = [
                         a for a in blocking if a is not None and id(a) in managed_ids
                     ]
-                    blocking_staged_xy = _capture_actor_xy(ctx.blocking_actors)
+                    try:
+                        setup_frame, setup_positions = _snapshot_positions(world, ctx.blocking_actors)
+                    except Exception:  # noqa: BLE001
+                        setup_frame, setup_positions = None, {}
+                    staging_requests = spawn_recorder.requests
+                    from marshal_bench.actors.scene_actors import peek_feasibility_reports
+                    for rep in peek_feasibility_reports():
+                        # placement repair moved actors after spawn: the
+                        # commanded pose is the repaired one
+                        for aid, ftf, fxy in zip(rep.get("actor_ids") or [], rep.get("final_transforms") or [],
+                                                 rep.get("final_xy") or [None] * len(rep.get("actor_ids") or [])):
+                            if aid in staging_requests:
+                                staging_requests[aid]["requested_final"] = ftf
+                                staging_requests[aid]["_final_xy"] = fxy
+                    blocking_staging = BlockingStaging(
+                        [k for k in (_actor_id(a) for a in ctx.blocking_actors) if k is not None],
+                        staging_requests, setup_frame, setup_positions,
+                    )
                 log.info("Spawned %d extra scene actor(s)", len(ctx.extra_actors))
                 if not ctx.extra_actors:
                     message = f"required extra scene actors missing for {name}"
@@ -2001,6 +2442,16 @@ def run_scenario(
                 logger.log_event(
                     "extra_actors_spawned", count=len(ctx.extra_actors)
                 )
+                from marshal_bench.actors.scene_actors import pop_feasibility_reports
+                feas_reports = pop_feasibility_reports()
+                if feas_reports:
+                    result["scene_feasibility"] = feas_reports
+                for rep in feas_reports:
+                    if not rep.get("feasible"):
+                        scene_setup_errors.append(
+                            f"scenario infeasible before execution ({rep.get('spawner')}): "
+                            f"{rep.get('reason') or 'no admissible detour'}"
+                        )
             except Exception as e:
                 message = f"setup_extra_actors failed: {e}"
                 scene_setup_errors.append(message)
@@ -2011,13 +2462,48 @@ def run_scenario(
             "valid": not scene_setup_errors,
             "errors": list(scene_setup_errors),
         }
-        logger.log_event("scene_setup", **result["scene_setup"])
+        logger.log_event("scene_setup", **result["scene_setup"], scene_feasibility=result.get("scene_feasibility") or [])
         # Region-evaluation trace (read-only): actual actor poses, boxes, gestures and light state per tick.
         scene_trace = None
         try:
             from marshal_bench.scenarios.scene_trace import SceneTrace
             scene_trace = SceneTrace(logger.episode_dir)
-            logger.log_event("scene_actors_spawned", **scene_trace.snapshot(ctx, 0.0))
+            try:
+                snap0 = world.get_snapshot()
+                frame0 = int(snap0.frame)
+            except Exception:  # noqa: BLE001
+                snap0, frame0 = None, None
+            dir_objs = [ctx.officer] + [x for x in (ctx.extra_actors or []) if callable(getattr(x, "get_metadata", None))]
+            dir_unreported = [d is not None and not getattr(d, "_pose_reported", lambda: True)() for d in dir_objs]
+            rec0 = scene_trace.snapshot(ctx, 0.0, frame=frame0)
+            # CARLA 1.0: a pose read before the first tick after an actor's spawn is not valid; mark it instead of
+            # recording (0, 0, 0) as a position
+            # an actor not yet in a world snapshot has not been simulated (decided by snapshot membership)
+            fresh = set()
+            for k in (spawn_recorder.requests if spawn_recorder is not None else {}):
+                try:
+                    if snap0 is None or snap0.find(k) is None:
+                        fresh.add(k)
+                except Exception:  # noqa: BLE001
+                    fresh.add(k)
+            reqs = spawn_recorder.requests if spawn_recorder is not None else {}
+            for a_st in rec0["actors"]:
+                if a_st.get("id") in fresh:
+                    # the reported pose is not valid yet: record the commanded pose instead, marked as such
+                    a_st["pose_reported"] = False
+                    tf_req = reqs[a_st["id"]].get("requested_final") or reqs[a_st["id"]].get("requested_spawn") or {}
+                    for k in ("x", "y", "z", "yaw"):
+                        a_st[k] = tf_req.get(k)
+                    a_st["pose_source"] = "requested"
+            for d_obj, unrep, d_st in zip(dir_objs, dir_unreported, rec0["directors"]):
+                if unrep:
+                    # not simulated when the trace was read: the read pose may be (0, 0, 0); use the commanded pose
+                    d_st["pose_reported"] = False
+                    tf_cmd = getattr(d_obj, "_base_transform", None) or d_obj.get_transform()
+                    d_st.update(x=round(float(tf_cmd.location.x), 4), y=round(float(tf_cmd.location.y), 4),
+                                z=round(float(tf_cmd.location.z), 4), yaw=round(float(tf_cmd.rotation.yaw), 3),
+                                pose_source="requested")
+            logger.log_event("scene_actors_spawned", **rec0)
         except Exception as e:  # noqa: BLE001
             log.warning("scene trace unavailable: %s", e)
 
@@ -2053,7 +2539,11 @@ def run_scenario(
         # Collision hookup.
         collision_count = 0
         collision_events: list[dict[str, Any]] = []
-        staging_drift_flagged = False
+        ego_contacts: list = []          # (simulation frame, other actor id) per ego collision
+        contact_first_t: dict = {}       # other actor id -> simulation time of its first ego contact
+        obs_samples: dict = {}           # (gesture-actor role, actor id) -> [observation.Sample]
+        obs_pending: list = []           # this tick's gesture-actor samples, completed after the trace record
+        staging_final: list = []
         sim_time = 0.0
 
         def _on_collision(event: Any) -> None:
@@ -2075,6 +2565,11 @@ def run_scenario(
                 pass
             if count_event:
                 collision_count += 1
+                try:
+                    ego_contacts.append((int(event.frame), getattr(other, "id", None)))
+                except Exception:  # noqa: BLE001
+                    ego_contacts.append((None, getattr(other, "id", None)))
+                contact_first_t.setdefault(getattr(other, "id", None), float(sim_time))
                 _append_collision_identity(collision_events, ctx, event, sim_time)
                 try:
                     compliance.register_collision(event)
@@ -2280,6 +2775,8 @@ def run_scenario(
                     if callable(getattr(actor, "verify_gesture_rendered", None))
                 ]
                 for actor_role, gesture_actor in gesture_actors:
+                    obs_counts0 = _render_counts(gesture_actor)
+                    obs_armed = _gesture_armed(gesture_actor, sim_time)
                     frustum = actor_in_camera_frustum(
                         ctx.ego_camera,
                         gesture_actor.get_actor(),
@@ -2304,6 +2801,8 @@ def run_scenario(
                             actor_role=actor_role,
                             error=render_error,
                         )
+                    obs_pending.append(_observation_sample(
+                        actor_role, gesture_actor, ctx, sim_time, obs_armed, obs_counts0, render_error))
                     try:
                         gesture_actor.tick(sim_time)
                     except Exception as e:
@@ -2315,8 +2814,10 @@ def run_scenario(
                         tick_extra_actors(ctx, sim_time)
                     except Exception as e:
                         log.debug("tick_extra_actors failed: %s", e)
+                trace_rec = None
                 if scene_trace is not None:
-                    scene_trace.write(ctx, sim_time, logger=logger)
+                    trace_rec = scene_trace.write(ctx, sim_time, logger=logger)
+                _flush_observation(obs_pending, trace_rec, obs_samples, ctx)
 
                 # Controller (agent under test) drives the ego when present.
                 control_finite_this_tick = True
@@ -2422,26 +2923,27 @@ def run_scenario(
                 # launch, runaway prop, ...). Surface it as a setup error so
                 # the episode scores INVALID instead of a lucky PASS against
                 # a vanished obstacle.
-                if (blocking_staged_xy and not staging_drift_flagged
-                        and collision_count == 0):
-                    drifted = _staging_drift_violations(
-                        blocking_staged_xy, _capture_actor_xy(ctx.blocking_actors)
-                    )
-                    if drifted:
-                        staging_drift_flagged = True
-                        drift_key, drift_m = drifted[0]
-                        message = (
-                            f"staging integrity: blocking actor {drift_key} "
-                            f"moved {drift_m:.1f} m with no ego contact"
-                        )
-                        scene_setup_errors.append(message)
-                        logger.log_event(
-                            "staging_integrity_violation",
-                            sim_time=sim_time,
-                            actor_id=drift_key,
-                            drift_m=round(drift_m, 2),
-                        )
-                        log.warning(message)
+                if blocking_staging is not None:
+                    try:
+                        staging_frame, staging_pos = _snapshot_positions(world, ctx.blocking_actors)
+                    except Exception as e:  # noqa: BLE001
+                        log.debug("staging snapshot failed: %s", e)
+                        staging_frame, staging_pos = None, {}
+                    was_pending = {k for k, r in blocking_staging.records.items()
+                                   if r["first_valid_frame"] is None}
+                    staging_new = blocking_staging.observe(staging_frame, staging_pos, list(ego_contacts))
+                    for key in was_pending:
+                        rec = blocking_staging.records[key]
+                        if rec["first_valid_frame"] is not None:
+                            logger.log_event(
+                                "staging_reference_established", sim_time=sim_time,
+                                actor_id=key, spawn_frame=rec["spawn_frame"],
+                                first_valid_frame=rec["first_valid_frame"],
+                                first_valid_xy=rec["first_valid"],
+                                requested=rec["requested_final"],
+                                initial_discrepancy_m=rec["initial_discrepancy_m"],
+                            )
+                    _log_staging_violations(logger, staging_new, sim_time, scene_setup_errors)
                 officer_meta_now = {}
                 try:
                     officer_meta_now = ctx.officer.get_metadata() if ctx.officer else {}
@@ -2668,10 +3170,35 @@ def run_scenario(
                         terminated = "detour_completed"
                         break
 
+            # Staging: classify the last movements while the world is still synchronous, i.e. frozen (nothing
+            # ticks here); the wall-clock wait only lets collision callbacks of already simulated frames arrive.
+            if blocking_staging is not None:
+                try:
+                    staging_end_frame = int(world.get_snapshot().frame)
+                except Exception:  # noqa: BLE001
+                    staging_end_frame = None
+                if blocking_staging.pending_classification():
+                    time.sleep(0.5)
+                staging_final = blocking_staging.finish(staging_end_frame, list(ego_contacts))
+
         result["terminated_reason"] = terminated
         logger.log_event("scenario_finished", reason=terminated, sim_time=sim_time)
         if scene_trace is not None:
             scene_trace.close()
+        if blocking_staging is not None:
+            _log_staging_violations(logger, staging_final, sim_time, scene_setup_errors)
+            result["blocking_staging"] = blocking_staging.summary()
+        try:
+            observation = _observation_result(obs_samples, ego_contacts, contact_first_t)
+        except Exception as e:  # noqa: BLE001  (fail closed: the episode cannot be confirmed as observed)
+            observation = {"version": OBSERVATION_VERSION, "status": "UNVERIFIED", "windows": [], "errors": [],
+                           "error": f"{type(e).__name__}: {e}"}
+        result["observation_validity"] = observation
+        logger.log_event("observation_validity", status=observation["status"],
+                         windows=len(observation["windows"]), errors=list(observation["errors"]))
+        for message in observation["errors"]:
+            if message not in scene_setup_errors:
+                scene_setup_errors.append(message)
         result["setup_errors"] = list(scene_setup_errors)
         if scene_setup_errors:
             result.setdefault("scene_setup", {})

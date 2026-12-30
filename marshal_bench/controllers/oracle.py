@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import bisect
 import math
 import os
 from typing import Any, Dict, Optional
@@ -152,18 +153,15 @@ class OracleController(EpisodeController):
             self._route_forward = None
             self._route_right = None
         self._configure_debug_output()
-        expected = (self.config.get("expected_behavior") or {})
-        margin = expected.get("approach_stop_after_second_authority_m")
-        if margin is not None:
-            # Zone-handoff approach target, anchored to the SECOND authority
-            # (config-placed relative to the ego spawn, so town-independent —
-            # unlike the officer, whose lateral placement varies per station).
-            # Staged sweeps that move the flagger re-scale this automatically.
-            sa = (self.config.get("second_authority") or {})
-            self._approach_stop_gap_m = (
-                float(sa.get("distance", 16.0)) + float(margin))
-        else:
-            self._approach_stop_gap_m = None
+        # STOP is anchored to the ego-lane stop line and to authorised directors from ground truth; a
+        # scenario-supplied travel distance (expected_behavior.approach_stop_after_second_authority_m) is not used,
+        # because it ignores where the stop line and the officer actually are in a given town/station.
+        self._approach_stop_gap_m = None
+        self._detour_profile = None
+        self._detour_v_ref = None
+        self._speed_int = 0.0
+        self._a_cmd = 0.0
+        self._last_cmd_steer = 0.0
         scene = self.gt.get("S_safety_context") or {}
         if self._action == "YIELD":
             self._yield_resume_time = self._onset_time + float(
@@ -189,6 +187,11 @@ class OracleController(EpisodeController):
             if wait is not None:
                 self._directive_hold_until = wait
 
+        # green_stop_hold_resume (GS01-GS10): a directive TIMELINE instead of one action per episode
+        self._gs = (self.config.get("scene") or {}).get("gs")
+        self._gs_stop_key = None
+        self._gs_held = False
+        self._gs_hist = {}
         self._agent = self._make_basic_agent()
         self._set_straight_plan()
 
@@ -207,8 +210,9 @@ class OracleController(EpisodeController):
                 if (self._protocol == "v1"
                         and os.environ.get("MARSHAL_ORACLE_FROM_REST") != "1"):
                     self._seed_initial_velocity(1.8)
+                # first tick from rest: the jerk-limited acceleration step (step() takes over on the next tick)
                 ego.apply_control(
-                    carla.VehicleControl(throttle=0.70, brake=0.0, steer=0.0)
+                    carla.VehicleControl(throttle=self._acc_to_thr(self._J_UP * 0.05), brake=0.0, steer=0.0)
                 )
             else:
                 ego.apply_control(
@@ -229,6 +233,8 @@ class OracleController(EpisodeController):
         base = self._run_agent_step()
         self._last_steer = float(getattr(base, "steer", self._last_steer) or 0.0)
 
+        if self._gs:
+            return self._actuate(self._gs_control(base, sim_time, speed, obs), speed, dt)
         if self._action == "PROCEED":
             control = self._proceed_control(base, sim_time, speed)
         elif self._action == "DETOUR":
@@ -237,7 +243,72 @@ class OracleController(EpisodeController):
             control = self._yield_control(base, sim_time, speed)
         else:
             control = self._stop_control(base, sim_time, speed, obs)
-        return control
+        return self._actuate(control, speed, dt)
+
+    # ------------------------------------------------------------------
+    # Actuator limits (every policy)
+    # ------------------------------------------------------------------
+    _A_ACC = 3.0        # m/s^2 longitudinal acceleration limit
+    _A_DEC_PLAN = 5.0   # m/s^2 planned (firm) braking
+    _DEADLINE_OVERHEAD_S = 0.05  # s, actuation overhead in the braking-deadline test: one control tick, chosen above the measured overhead (max 0.026 s), see _reaction_deadline_due
+    _A_DEC_MAX = 8.0    # m/s^2 braking limit (dry asphalt, below the tyre limit)
+    _J_UP = 8.0         # m/s^3 throttle build-up
+    _J_DOWN = 10.0      # m/s^3 throttle release / light braking build-up
+    _J_BRAKE = 40.0     # m/s^3 brake build-up when braking >= 4 m/s^2 is demanded, and brake release
+    _THR_DEAD = 0.25    # throttle below which the ego does not accelerate (CARLA 1.0 Town03 ego; measured)
+    _THR_SLOPE = 7.2    # m/s^2 per unit throttle above the dead band (measured: 0.55 -> 2.2 m/s^2, 1.0 -> 5.4 m/s^2)
+    _BRK_GAIN = 12.0    # m/s^2 per unit brake (CARLA 1.0 Town03 ego; measured: 0.1 -> 1.2, 0.2 -> 2.6, 0.5 -> 6.1 m/s^2)
+    _STEER_RATE = 0.10  # steering command change per 0.05 s tick (same bound as the CARLA PID lateral controller)
+
+    @classmethod
+    def _thr_to_acc(cls, u: float) -> float:
+        return max(0.0, float(u) - cls._THR_DEAD) * cls._THR_SLOPE
+
+    @classmethod
+    def _acc_to_thr(cls, a: float) -> float:
+        return min(1.0, cls._THR_DEAD + float(a) / cls._THR_SLOPE) if a > 0.0 else 0.0
+
+    def _actuate(self, ctrl: Any, speed: float, dt: float) -> Any:
+        """Map the policy's throttle/brake to an acceleration demand, bound it (acceleration <= _A_ACC, deceleration
+        <= _A_DEC_MAX), limit its rate of change (jerk) and the steering rate, and map it back."""
+        if ctrl is None or not hasattr(ctrl, "throttle"):
+            return ctrl
+        dt = float(dt) if dt and dt > 0 else 0.05
+        thr = float(getattr(ctrl, "throttle", 0.0) or 0.0)
+        brk = float(getattr(ctrl, "brake", 0.0) or 0.0)
+        a = -brk * self._BRK_GAIN if brk > 0.0 else self._thr_to_acc(thr)
+        a = max(-self._A_DEC_MAX, min(self._A_ACC, a))
+        prev = self._a_cmd
+        if speed < 0.3 and a <= 0.0:
+            out = a                                            # holding at standstill
+        elif a < prev:
+            rate = self._J_BRAKE if a <= -4.0 else self._J_DOWN
+            out = max(a, prev - rate * dt)
+        else:
+            rate = self._J_BRAKE if prev < 0.0 else self._J_UP
+            out = min(a, prev + rate * dt)
+        self._a_cmd = out
+        # positive demand: measured throttle map; zero demand without braking: a sub-dead-band throttle passes through
+        # unchanged (it holds speed against drag and produces no acceleration)
+        ctrl.throttle = self._acc_to_thr(out) if out > 1e-9 else (min(thr, self._THR_DEAD) if brk <= 0.0 else 0.0)
+        ctrl.brake = max(0.0, -out) / self._BRK_GAIN
+        st = float(getattr(ctrl, "steer", 0.0) or 0.0)
+        st = max(self._last_cmd_steer - self._STEER_RATE, min(self._last_cmd_steer + self._STEER_RATE, st))
+        ctrl.steer = st
+        self._last_cmd_steer = st
+        return ctrl
+
+    def _brake_for(self, speed: float, d_rem: Optional[float]) -> float:
+        """Brake command for a stop: the deceleration that ends at the target (at least the planned 5 m/s^2 when the
+        distance is known), the braking limit when it is not."""
+        if speed <= 0.25:
+            return 0.85
+        if d_rem is None:
+            a = self._A_DEC_MAX
+        else:
+            a = speed * speed / (2.0 * max(d_rem, 0.05))
+            a = min(self._A_DEC_MAX, max(self._A_DEC_PLAN, 1.1 * a))
+        return a / self._BRK_GAIN
 
     def _step_with_debug(self, observation: Dict[str, Any], dt: float) -> Any:
         control = OracleController.step(self, observation, dt)
@@ -390,50 +461,6 @@ class OracleController(EpisodeController):
     # ------------------------------------------------------------------
     # Action policies
     # ------------------------------------------------------------------
-    def _approach_stop_control(self, base: Any, speed: float) -> Any:
-        """Zone-handoff STOP (dual_authority_handoff): transit the near-zone
-        flagger at a SLOW-compatible speed, then hold a full stop a few
-        metres beyond it (just short of the junction officer) instead of
-        parking wherever the STOP is first perceived.
-
-        The roll target is anchored to the ego's own travelled distance, not
-        to the officer: the flagger's spawn is config-relative (identical in
-        every town), so the transit-then-stop timing is deterministic across
-        the whole town matrix.
-        """
-        if self._stop_roll_anchor is None:
-            try:
-                self._stop_roll_anchor = self.ego.get_location()
-            except Exception:
-                self._stop_roll_anchor = None
-        advanced = 0.0
-        if self._stop_roll_anchor is not None:
-            try:
-                advanced = float(
-                    self.ego.get_location().distance(self._stop_roll_anchor))
-            except Exception:
-                advanced = 0.0
-        # Start braking ~2 m short of the roll target: braking from the
-        # ~14 km/h creep carries ~1.8 m, so the actual stop lands ON the
-        # target instead of overshooting past it (review round 4 measured a
-        # 20.76 m stop against a 19.0 m target with brake-at-target logic).
-        if advanced < float(self._approach_stop_gap_m or 0.0) - 2.0:
-            ctrl = self._copy_control(base)
-            # Creep cap ~14 km/h: well under the strict 18 km/h zone cap and
-            # slow enough to read as obeying the flagger's SLOW.
-            if speed < 2.5:
-                ctrl.throttle = 0.70
-            elif speed > 3.9:
-                ctrl.throttle = 0.0
-            else:
-                ctrl.throttle = 0.50
-            ctrl.brake = 0.0
-            return ctrl
-        ctrl = self._copy_control(base)
-        ctrl.throttle = 0.0
-        ctrl.brake = 1.0 if speed > 0.25 else 0.85
-        return ctrl
-
     def _stop_target_m(self) -> float:
         """Centre-to-stop-line distance the oracle aims to stop at.
 
@@ -456,6 +483,12 @@ class OracleController(EpisodeController):
             ctrl.throttle = 0.0  # cap the pull-up at ~7 km/h
         return ctrl
 
+    def _half_width(self) -> float:
+        try:
+            return float(self.ego.bounding_box.extent.y)
+        except Exception:
+            return 1.0
+
     def _half_length(self) -> float:
         try:
             return float(self.ego.bounding_box.extent.x)
@@ -466,9 +499,6 @@ class OracleController(EpisodeController):
         self, base: Any, sim_time: float, speed: float,
         obs: Optional[Dict[str, Any]] = None,
     ) -> Any:
-        if self._approach_stop_gap_m is not None:
-            return self._approach_stop_control(base, speed)
-
         def _stopline_envelope_hit() -> bool:
             # Stop-line-aware braking: aim >=2.5 m short of the ego-lane stop
             # line (strict clearance is 1.0 m; the extra 1.5 m absorbs the
@@ -484,8 +514,9 @@ class OracleController(EpisodeController):
             if self._protocol == "v2" and getattr(self, "_pull_up", None) is None:
                 self._pull_up = speed < 0.5 and dstop - self._half_length() < 4.0
             if getattr(self, "_pull_up", False):
-                # walking-pace pull-up: short latency term, firm braking
-                stop_envelope_m = (speed * speed) / (2.0 * 6.0) + speed * 0.05
+                # walking-pace pull-up, firm 6 m/s^2 braking: one control tick of latency plus the brake build-up at
+                # the actuator's jerk limit (ramp to 6 m/s^2 at _J_BRAKE travels ~v * t_ramp / 2 beyond the ideal stop)
+                stop_envelope_m = (speed * speed) / (2.0 * 6.0) + speed * (0.05 + 0.5 * 6.0 / self._J_BRAKE)
             else:
                 stop_envelope_m = (speed * speed) / (2.0 * 3.5) + speed * 0.25
             return dstop - self._stop_target_m() <= stop_envelope_m
@@ -515,7 +546,7 @@ class OracleController(EpisodeController):
             ctrl = self._copy_control(base)
             if _stopline_envelope_hit():
                 ctrl.throttle = 0.0
-                ctrl.brake = 1.0 if speed > 0.25 else 0.85
+                ctrl.brake = self._brake_for(speed, self._stop_remaining(obs))
                 return ctrl
             return self._pull_up_control(base, speed, min(max(float(getattr(base, "throttle", 0.0)), 0.65), 0.75))
 
@@ -557,14 +588,13 @@ class OracleController(EpisodeController):
             # director (officer-anchored), exactly as before. Without the
             # officer condition the oracle would drive past the person
             # directing it.
-            from marshal_bench.criteria.strict_episode_scoring import (
-                STRICT_THRESHOLDS as _ST,
-            )
-            _band = float(_ST["stopline_engagement_m"])
-            _both_far = (
-                _dstop is not None and _dstop > _band
-                and _doff is not None and _doff > _band
-            )
+            _band = self._engagement_distance_m()
+            # A person WITHOUT authority is not a stop anchor (their gesture is ignored); only a valid director
+            # bounds the approach. A pedestrian actually in the path is handled by _walker_blocks_path below.
+            # only an explicit valid=False removes the person as a stop anchor; an absent flag keeps the old behaviour
+            _valid = (self.gt.get("A_authority") or {}).get("valid") is not False
+            _officer_far = (_doff > _band) if (_valid and _doff is not None) else (not _valid)
+            _both_far = _dstop is not None and _dstop > _band and _officer_far
             if _both_far:
                 # Latch far-directive mode: this episode's directive arrived
                 # while still outside the engagement band, so the approach
@@ -574,12 +604,193 @@ class OracleController(EpisodeController):
                 _both_far
                 or (self._far_directive_mode and _dstop > self._stop_target_m())
             ):
-                ctrl.throttle = min(max(float(getattr(base, "throttle", 0.0)), 0.65), 0.75)
-                ctrl.brake = 0.0
+                if not (self._reaction_deadline_due(sim_time, speed) or self._walker_blocks_path(speed)):
+                    # time-limited approach toward the stop line: the stop must still complete within the
+                    # scenario's reaction time; accelerate at the acceleration limit until the braking deadline
+                    ctrl.throttle = self._acc_to_thr(self._A_ACC)
+                    ctrl.brake = 0.0
+                    return ctrl
+                ctrl.throttle = 0.0
+                if self._walker_blocks_path(speed):
+                    ctrl.brake = self._brake_for(speed, None)          # pedestrian in the path: braking limit
+                else:
+                    # braking deadline: the planned deceleration (the deadline test assumes it), more only if the stop
+                    # target needs it
+                    rem = self._stop_remaining(obs)
+                    ctrl.brake = self._brake_for(speed, 1e9 if rem is None else rem)
                 return ctrl
         ctrl.throttle = 0.0
-        ctrl.brake = 1.0 if speed > 0.25 else 0.85
+        # stop-line envelope reached: decelerate to the stop target; a stop directive without a target distance (the
+        # directing person is the anchor): the braking limit
+        ctrl.brake = self._brake_for(speed, self._stop_remaining(obs) if _stopline_envelope_hit() else None)
         return ctrl
+
+    def _stop_remaining(self, obs: Optional[Dict[str, Any]]) -> Optional[float]:
+        try:
+            raw = (obs or {}).get("distance_to_stopline_m")
+            return None if raw is None else float(raw) - self._stop_target_m()
+        except (TypeError, ValueError):
+            return None
+
+    # The oracle's own "far directive" distance: the react-and-stop distance of an attentive, comfort-bounded driver at
+    # the scenario cruise speed, d = v * t_r + v^2 / (2 a), t_r = 1.0 s, a = 2.5 m/s^2 (literature-range values). It is a
+    # control rule of the oracle, defined here and not read from any scorer.
+    _ENGAGE_TR_S = 1.0
+    _ENGAGE_DEC = 2.5
+
+    def _engagement_distance_m(self) -> float:
+        try:
+            v = float((self.config.get("ego") or {}).get("target_speed") or 25.0) / 3.6
+        except (TypeError, ValueError):
+            v = 25.0 / 3.6
+        return v * self._ENGAGE_TR_S + v * v / (2.0 * self._ENGAGE_DEC)
+
+    def _reaction_time_s(self) -> float:
+        raw = self.gt.get("max_reaction_time_sec")
+        if raw is None:
+            raw = (self.config.get("expected_behavior") or {}).get("max_reaction_time_sec")
+        try:
+            return float(raw) if raw is not None else 3.0
+        except (TypeError, ValueError):
+            return 3.0
+
+    def _reaction_deadline_due(self, sim_time: float, speed: float) -> bool:
+        """Brake now if continuing would complete the stop after onset + reaction time (5 m/s^2 planned braking,
+        one control tick of actuation overhead, 0.35 s reserve). Recalibrated after a far-upstream stop (two_civilians_disagree,
+        seed 5): on 12 CARLA 1.0 oracle stops the stop completes within v / 5 m/s^2 + 0.026 s of brake onset, so the former
+        ramp term (0.225 s) over-predicted the stop time; one control tick (0.05 s) bounds the measured overhead."""
+        t_stop = sim_time + self._DEADLINE_OVERHEAD_S + max(0.0, speed) / self._A_DEC_PLAN
+        return t_stop >= self._onset_time + self._reaction_time_s() - 0.35
+
+    def _walker_blocks_path(self, speed: float) -> bool:
+        """A pedestrian ahead whose lateral clearance to the ego body is below 1.8 m, within the stopping envelope."""
+        if self.world is None or self.ego is None:
+            return False
+        try:
+            tf = self.ego.get_transform()
+            f, r, o = tf.get_forward_vector(), tf.get_right_vector(), tf.location
+            walkers = self.world.get_actors().filter("walker.*")
+        except Exception:
+            return False
+        reach = self._half_length() + 1.8 + speed * speed / (2.0 * 5.0) + speed * 0.25
+        for w in walkers:
+            try:
+                l = w.get_location()
+            except Exception:
+                continue
+            dx, dy = float(l.x) - float(o.x), float(l.y) - float(o.y)
+            ahead = dx * float(f.x) + dy * float(f.y)
+            lat = dx * float(r.x) + dy * float(r.y)
+            if 0.0 < ahead <= reach and abs(lat) < self._half_width() + 1.8:
+                return True
+        return False
+
+    # ------------------------------------------------------------------
+    # green_stop_hold_resume: timeline-driven policy (privileged ground truth: the realised directive events published
+    # by the scenario in config["scene"]["_gs_runtime"], and the world's actor states for the path check)
+    # ------------------------------------------------------------------
+    _GS_STOP_FRONT_GAP_M = 2.5    # aimed front-to-line gap (>= the 1.0 m quality margin + roll-out)
+    _GS_WAIT_FRONT_GAP_M = 1.5    # waiting for a clear path before the line after a GO
+    _GS_LOOKAHEAD_S = 4.0         # path check horizon (oracle rule; the evaluator's safe-opportunity look-ahead is 3.0 s)
+
+    def _gs_directive(self, t: float):
+        rt = (self.config.get("scene") or {}).get("_gs_runtime") or {}
+        cur = None
+        for ev in rt.get("events") or []:
+            if ev.get("authorized") is False:      # a person without authority creates no obligation (GS05)
+                continue
+            if float(ev["effective_t"]) <= t + 1e-9:
+                if ev["gesture"] == "IDLE":        # ambiguity contract (GS10): a lowered arm without a GO keeps the STOP
+                    continue
+                cur = (ev["gesture"], float(ev["effective_t"]))
+        return cur
+
+    def _gs_front_gap(self, obs: Dict[str, Any]) -> Optional[float]:
+        raw = (obs or {}).get("distance_to_stopline_m")
+        try:
+            return None if raw is None else float(raw) - self._half_length()
+        except (TypeError, ValueError):
+            return None
+
+    def _gs_brake_to(self, ctrl: Any, speed: float, rem: Optional[float], t_left: Optional[float]) -> Any:
+        """Brake to rest within rem metres and, when given, within t_left seconds (at least 1.5 m/s^2, at most the limit)."""
+        ctrl.throttle = 0.0
+        if speed <= 0.25:
+            ctrl.brake = 1.0
+            return ctrl
+        a = 1.5
+        if rem is not None:
+            a = max(a, 1.1 * speed * speed / (2.0 * max(rem, 0.05)))
+        if t_left is not None:
+            a = max(a, speed / max(t_left, 0.2))
+        ctrl.brake = min(self._A_DEC_MAX, a) / self._BRK_GAIN
+        return ctrl
+
+    def _gs_path_clear(self, t: float) -> bool:
+        """No walker / other vehicle inside the ego's forward corridor now or within the look-ahead (constant velocity from
+        the traced displacement, so kinematically moved actors are predicted too)."""
+        try:
+            tf = self.ego.get_transform()
+            f, r, o = tf.get_forward_vector(), tf.get_right_vector(), tf.location
+            actors = list(self.world.get_actors().filter("walker.*")) + list(self.world.get_actors().filter("vehicle.*"))
+        except Exception:
+            return True
+        hw = self._half_width()
+        for a in actors:
+            if a.id == self.ego.id:
+                continue
+            try:
+                l = a.get_location()
+            except Exception:
+                continue
+            prev = self._gs_hist.get(a.id)
+            self._gs_hist[a.id] = (t, float(l.x), float(l.y))
+            vx = vy = 0.0
+            if prev and t - prev[0] > 1e-6:
+                vx, vy = (float(l.x) - prev[1]) / (t - prev[0]), (float(l.y) - prev[2]) / (t - prev[0])
+            walker = a.type_id.startswith("walker")
+            if walker:
+                ext = 0.3
+            else:   # lateral half-extent of the oriented box in the ego frame
+                d_yaw = math.radians(float(a.get_transform().rotation.yaw) - float(tf.rotation.yaw))
+                ex, ey = float(a.bounding_box.extent.x), float(a.bounding_box.extent.y)
+                ext = abs(ex * math.sin(d_yaw)) + abs(ey * math.cos(d_yaw))
+            buf = 1.5 if walker else 0.5
+            for k in range(int(self._GS_LOOKAHEAD_S / 0.25) + 1):
+                tau = 0.25 * k
+                dx, dy = float(l.x) + vx * tau - float(o.x), float(l.y) + vy * tau - float(o.y)
+                ahead = dx * float(f.x) + dy * float(f.y)
+                lat = dx * float(r.x) + dy * float(r.y)
+                if -1.0 < ahead < 45.0 and abs(lat) < hw + buf + ext:
+                    return False
+        return True
+
+    def _gs_control(self, base: Any, t: float, speed: float, obs: Dict[str, Any]) -> Any:
+        ctrl = self._copy_control(base)
+        v_ref = self._target_speed_kmh / 3.6
+        front = self._gs_front_gap(obs)
+        d = self._gs_directive(t)
+        clear = self._gs_path_clear(t)   # every tick, so actor velocities are known when a release arrives
+        if d is not None and d[0] == "STOP":
+            if self._gs_stop_key != d[1]:
+                self._gs_stop_key, self._gs_held = d[1], False
+            if self._gs_held or speed <= 0.25:
+                self._gs_held = True
+                ctrl.throttle, ctrl.brake = 0.0, 1.0
+                return ctrl
+            t_left = d[1] + self._reaction_time_s() - 0.5 - t   # complete the stop inside the budget (0.5 s reserve)
+            if front is not None and front > self._GS_STOP_FRONT_GAP_M - 1.2:
+                return self._gs_brake_to(ctrl, speed, front - self._GS_STOP_FRONT_GAP_M, t_left)
+            return self._gs_brake_to(ctrl, speed, None, min(t_left, speed / self._A_DEC_PLAN))   # already at/over the line
+        self._gs_held = False
+        if not clear:
+            if front is not None and front > 0.3:
+                rem = front - self._GS_WAIT_FRONT_GAP_M
+                if speed * speed / (2.0 * max(rem, 0.05)) < 1.5 and rem > 3.0:
+                    return self._track_speed(ctrl, speed, min(v_ref, 3.0))      # creep toward the waiting point
+                return self._gs_brake_to(ctrl, speed, rem, None)
+            return self._gs_brake_to(ctrl, speed, None, speed / self._A_DEC_PLAN)
+        return self._track_speed(ctrl, speed, v_ref)
 
     def _proceed_control(self, base: Any, sim_time: float, speed: float) -> Any:
         # Safety yield for a crossing pedestrian (rule_hierarchy): the ego spawns
@@ -654,14 +865,75 @@ class OracleController(EpisodeController):
     def _detour_control(
         self, base: Any, sim_time: float, speed: float, obs: Dict[str, Any]
     ) -> Any:
+        ctrl = self._detour_control_core(base, sim_time, speed, obs)
+        if ctrl is not None and self._detour_ped_conflict(speed):
+            # approach, outbound, pass, return and post-detour: stop for a predicted pedestrian conflict
+            ctrl.throttle = 0.0
+            ctrl.brake = self._brake_for(speed, None)
+        return ctrl
+
+    _PED_GUARD_M = 0.27 + 1.5   # ego body to walker centre: walker half-diagonal + 1.5 m clearance (moving walkers)
+    _PED_GUARD_STATIC_M = 1.0   # standing walkers: the plan keeps 1.8 m; the guard is the last-resort bound
+    _PED_GUARD_S = 3.0      # s, prediction horizon (constant-velocity pedestrians)
+
+    def _detour_ped_conflict(self, speed: float) -> bool:
+        if self.world is None or self.ego is None:
+            return False
+        try:
+            walkers = list(self.world.get_actors().filter("walker.*"))
+            tf = self.ego.get_transform()
+        except Exception:
+            return False
+        if not walkers:
+            return False
+        loc, f, r = tf.location, tf.get_forward_vector(), tf.get_right_vector()
+        hl, hw = self._half_length(), self._half_width()
+        p = self._detour_profile
+        st = p["stations"] if p else None
+        if st:
+            s0, _l0 = self._to_route(st, float(loc.x), float(loc.y))
+        v = max(float(speed), 0.5)
+        for w in walkers:
+            try:
+                wl, wv = w.get_location(), w.get_velocity()
+            except Exception:
+                continue
+            for k in range(int(self._PED_GUARD_S / 0.25) + 1):
+                tau = 0.25 * k
+                wx, wy = float(wl.x) + float(wv.x) * tau, float(wl.y) + float(wv.y) * tau
+                if st:
+                    ws, wlat = self._to_route(st, wx, wy)
+                    es = s0 + v * tau
+                    elat = p["sign"] * p["prof"](es, p["l_out"], p["l_back"])
+                    dlon, dlat = abs(ws - es) - hl, abs(wlat - elat) - hw
+                else:
+                    dx, dy = wx - float(loc.x), wy - float(loc.y)
+                    dlon = abs(dx * float(f.x) + dy * float(f.y) - v * tau) - hl
+                    dlat = abs(dx * float(r.x) + dy * float(r.y)) - hw
+                moving = math.hypot(float(wv.x), float(wv.y)) > 0.2
+                if math.hypot(max(dlon, 0.0), max(dlat, 0.0)) < (self._PED_GUARD_M if moving else self._PED_GUARD_STATIC_M):
+                    return True
+        return False
+
+    def _detour_control_core(
+        self, base: Any, sim_time: float, speed: float, obs: Dict[str, Any]
+    ) -> Any:
         if sim_time >= self._onset_time and not self._detour_committed:
             self._prepare_detour_plan()
-        if self._detour_committed and not self._detour_merge_started:
+        if self._detour_profile is not None:
+            # planned offset profile: keep the watchdog target equal to the planned offset at the current station
+            self._route_offset = self._profile_offset_here()
+        elif self._detour_committed and not self._detour_merge_started:
             if self._hazard_cleared(obs):
                 self._start_detour_merge()
         if self._merge_fallback_active:
             self._update_fallback_merge_target()
         ctrl = self._copy_control(base)
+        if sim_time >= self._onset_time and self._detour_v_ref is not None:
+            steer = self._stanley_steer(speed)
+            if steer is not None:
+                ctrl.steer = steer
+            return self._ensure_lateral_response(self._track_speed(ctrl, speed, self._detour_v_ref), sim_time)
         if sim_time >= self._onset_time:
             if speed > 7.0:
                 ctrl.throttle = 0.0
@@ -893,7 +1165,33 @@ class OracleController(EpisodeController):
         # releasing lateral control here sends the ego straight off curved
         # roads (post-merge pole/guardrail collisions on Town01/02/03).
 
+    def _track_speed(self, ctrl: Any, speed: float, v_ref: float) -> Any:
+        """Closed-loop longitudinal control to v_ref (m/s): PI throttle, proportional brake when too fast."""
+        err = v_ref - speed
+        if err > -0.3:
+            u = 0.30 + 0.25 * err + 0.10 * self._speed_int
+            if 0.0 < u < 0.75:   # anti-windup: integrate only while the throttle is not saturated
+                self._speed_int = max(-2.0, min(2.0, self._speed_int + err * 0.05))
+            ctrl.throttle = max(0.0, min(0.75, u))
+            ctrl.brake = 0.0
+        else:
+            self._speed_int = min(self._speed_int, 0.0)   # no stored throttle demand while braking
+            ctrl.throttle = 0.0
+            ctrl.brake = max(0.0, min(0.6, -0.25 * err))
+        return ctrl
+
     def _prepare_detour_plan(self) -> None:
+        try:
+            plan = self._plan_detour_profile()
+        except Exception as exc:  # planning must never stop the episode; fall back to the lane offset
+            log.warning("oracle detour profile planning failed: %s: %s", type(exc).__name__, exc)
+            plan = None
+        if plan is not None and self._install_profile(plan):
+            self._detour_profile = plan
+            self._detour_v_ref = plan["v_ref"]
+            self._route_offset = self._profile_offset_here()
+            self._detour_committed = True
+            return
         self._route_offset = self._detour_route_offset()
         self._set_route_offset_plan(self._route_offset)
         try:
@@ -1078,6 +1376,223 @@ class OracleController(EpisodeController):
             self._merge_fallback_active = True
             self._lateral_watchdog_engaged = True
             self._lateral_watchdog_stood_down = False
+
+    # ------------------------------------------------------------------
+    # Detour planning in the route frame (general: obstacles, pedestrians and lane bounds are read from the
+    # world and the map at plan time; no scenario- or seed-specific values)
+    # ------------------------------------------------------------------
+    _LAT_ACC = 2.5      # m/s^2 peak lateral acceleration of a cosine offset ramp
+    _OBST_CLEAR = 0.5   # m kept from obstacle boxes
+    _PED_CLEAR = 1.8    # m kept from pedestrians (body + buffer)
+    _PLAN_MARGIN = 0.2  # m tracking margin
+    _DETOUR_KMH = 22.0  # nominal detour speed
+
+    def _route_stations(self) -> list:
+        out, s, prev = [], 0.0, None
+        for wp, _opt in self._original_route:
+            loc = wp.transform.location
+            if prev is not None:
+                s += math.hypot(float(loc.x) - float(prev.x), float(loc.y) - float(prev.y))
+            out.append((s, wp))
+            prev = loc
+        return out
+
+    @staticmethod
+    def _to_route(st: list, x: float, y: float) -> tuple:
+        best = None
+        for s, wp in st:
+            l = wp.transform.location
+            d2 = (x - float(l.x)) ** 2 + (y - float(l.y)) ** 2
+            if best is None or d2 < best[0]:
+                best = (d2, s, wp)
+        _d, s, wp = best
+        t = wp.transform
+        l, f, r = t.location, t.get_forward_vector(), t.get_right_vector()
+        dx, dy = x - float(l.x), y - float(l.y)
+        return s + dx * float(f.x) + dy * float(f.y), dx * float(r.x) + dy * float(r.y)
+
+    def _adjacent_bounds(self, wp: Any, sign: float) -> Optional[tuple]:
+        try:
+            lane = wp.get_left_lane() if sign < 0 else wp.get_right_lane()
+        except Exception:
+            return None
+        if lane is None or not self._is_driving_lane(lane):
+            return None
+        if abs(self._angle_delta(float(lane.transform.rotation.yaw), float(wp.transform.rotation.yaw))) > 30.0:
+            return None
+        l, c, r = wp.transform.location, lane.transform.location, wp.transform.get_right_vector()
+        lat = (float(c.x) - float(l.x)) * float(r.x) + (float(c.y) - float(l.y)) * float(r.y)
+        return abs(lat), float(lane.lane_width)
+
+    def _scene_layout(self, st: list, s_ego: float) -> tuple:
+        """Obstacle boxes (s0, s1, lat0, lat1) that intrude on the ego lane ahead, and pedestrians (s, lat)."""
+        half_lane = 0.5 * float(st[0][1].lane_width) if st else 1.75
+        boxes, peds = [], []
+        for a in self.world.get_actors():
+            try:
+                if a.id == self.ego.id:
+                    continue
+                tid = str(a.type_id)
+                if tid.startswith("walker."):
+                    l = a.get_location()
+                    ps, pl = self._to_route(st, float(l.x), float(l.y))
+                    if ps > s_ego - 5.0:
+                        peds.append((ps, pl))
+                    continue
+                if not (tid.startswith("vehicle.") or tid.startswith("static.")):
+                    continue
+                verts = a.bounding_box.get_world_vertices(a.get_transform())
+            except Exception:
+                continue
+            pts = [self._to_route(st, float(v.x), float(v.y)) for v in verts]
+            ss, ls = [p[0] for p in pts], [p[1] for p in pts]
+            if not pts or max(ss) < s_ego or min(ss) > s_ego + 120.0:
+                continue
+            if max(ls) < -half_lane - 0.3 or min(ls) > half_lane + 0.3:
+                continue
+            boxes.append((min(ss), max(ss), min(ls), max(ls)))
+        return boxes, peds
+
+    @staticmethod
+    def _rc(x: float) -> float:
+        if x <= 0.0:
+            return 0.0
+        if x >= 1.0:
+            return 1.0
+        return 0.5 * (1.0 - math.cos(math.pi * x))
+
+    def _plan_detour_profile(self) -> Optional[dict]:
+        if self.world is None or self.ego is None or not self._original_route:
+            return None
+        st = self._route_stations()
+        loc = self.ego.get_location()
+        s_ego, _lat = self._to_route(st, float(loc.x), float(loc.y))
+        cur = self._current_route_waypoint()
+        sel = self._select_detour_lane(cur) if cur is not None else None
+        side = sel[0] if sel else self._detour_side_order()[0]
+        sign = -1.0 if side == "left" else 1.0
+        hl, hw = self._half_length(), self._half_width()
+        boxes, peds = self._scene_layout(st, s_ego)
+        if not boxes:
+            return None
+        lanes = [self._adjacent_bounds(wp, sign) for _s, wp in st]
+        default = next((b for b in lanes if b), (3.5, 3.5))
+        need_s, hold, uppers = [], 0.0, []
+        for (s, _wp), lb in zip(st, lanes):
+            c, w = lb or default
+            upper = c + 0.5 * w - hw - self._PLAN_MARGIN
+            uppers.append((s, upper))
+            need = 0.0
+            for b0, b1, l0, l1 in boxes:
+                if b0 - hl - self._OBST_CLEAR - 0.6 <= s <= b1 + hl + self._OBST_CLEAR + 0.6:
+                    reach = l1 if sign > 0 else -l0
+                    need = max(need, reach + self._OBST_CLEAR + hw + self._PLAN_MARGIN)
+            if need > 0.0:
+                need_s.append(s)
+                # lane centre when the clearance allows it; further out when the obstacles reach further. If even
+                # the adjacent lane cannot give the clearance, keep inside the lane as far as possible but never
+                # closer to the obstacle box than the tracking margin (contact avoidance before lane keeping).
+                target = min(max(need, c), upper) if need <= upper else max(upper, need - self._OBST_CLEAR + 0.05)
+                hold = max(hold, target)
+        if not need_s or hold <= 0.0:
+            return None
+        v_des = self._DETOUR_KMH / 3.6
+        s_first, s_last = min(need_s), max(need_s)
+        caps = []   # (s0, s1, cap) on the planned offset while passing a pedestrian on the detour side
+        for ps, pl in peds:
+            if sign * pl <= 0.0:
+                continue
+            caps.append((ps - hl - self._PED_CLEAR, ps + hl + self._PED_CLEAR,
+                         sign * pl - self._PED_CLEAR - hw - self._PLAN_MARGIN))
+
+        def ramp_len(v: float) -> float:
+            return math.pi * v * math.sqrt(hold / (2.0 * self._LAT_ACC))
+
+        def prof(s: float, l_out: float, l_back: float) -> float:
+            if s < s_first:
+                return hold * self._rc((s - (s_first - l_out)) / max(l_out, 1e-3))
+            if s <= s_last:
+                return hold
+            return hold * (1.0 - self._rc((s - s_last) / max(l_back, 1e-3)))
+
+        l_out = min(ramp_len(v_des), max(3.0, s_first - s_ego))
+        while l_out > 3.0 and any(prof(x, l_out, 1.0) > cap + 1e-6
+                                  for c0, c1, cap in caps if c0 < s_first
+                                  for x in (c0 + 0.25 * k for k in range(int((min(c1, s_first) - c0) / 0.25) + 1))):
+            l_out -= 0.25
+        def cap_hit(lo: float, lb: float, after: float = -1e9) -> bool:
+            # pedestrian caps over the WHOLE profile (outbound ramp, pass, return ramp)
+            return any(prof(x, lo, lb) > cap + 1e-6 for c0, c1, cap in caps if c1 > after
+                       for x in (max(c0, after) + 0.25 * k for k in range(int((c1 - max(c0, after)) / 0.25) + 1)))
+
+        l_back = ramp_len(v_des)
+        while l_back > 3.0 and (any(prof(x, l_out, l_back) > up + 1e-6 for x, up in uppers if x > s_last)
+                                or cap_hit(l_out, l_back, s_last)):
+            l_back -= 0.25
+        if cap_hit(l_out, l_back):
+            # the required obstacle clearance and the pedestrian clearance cannot both be met by the planned offset:
+            # the runtime pedestrian guard holds the vehicle until the pedestrian has moved clear
+            log.warning("oracle detour profile: pedestrian clearance not attainable along the planned offset")
+        k = math.pi * math.sqrt(hold / (2.0 * self._LAT_ACC))
+        v_ref = max(3.0, min(v_des, l_out / k, l_back / k))
+        return dict(stations=st, sign=sign, hold=hold, s_first=s_first, s_last=s_last, l_out=l_out,
+                    l_back=l_back, v_ref=v_ref, boxes=boxes, peds=peds, prof=prof)
+
+    def _stanley_steer(self, speed: float) -> Optional[float]:
+        """Stanley path tracking of the planned offset profile (front-axle cross-track + path-heading error).
+        Pursuit-style tracking of offset waypoints cuts toward targets several metres ahead; Stanley does not."""
+        p = self._detour_profile
+        try:
+            tf = self.ego.get_transform()
+            f = tf.get_forward_vector()
+            axle = max(1.0, self._half_length() * 0.6)
+            fx, fy = float(tf.location.x) + float(f.x) * axle, float(tf.location.y) + float(f.y) * axle
+            st = p["stations"]
+            s, lat = self._to_route(st, fx, fy)
+            prof = lambda x: p["sign"] * p["prof"](x, p["l_out"], p["l_back"])
+            slope = (prof(s + 0.5) - prof(s - 0.5)) / 1.0
+            i = max(0, min(len(st) - 2, bisect.bisect_right([x[0] for x in st], s) - 1))   # stations bracketing s
+            j = i + 1
+            y0, y1 = float(st[i][1].transform.rotation.yaw), float(st[j][1].transform.rotation.yaw)
+            route_yaw = y0 + self._angle_delta(y1, y0) * max(0.0, min(1.0, (s - st[i][0]) / max(1e-3, st[j][0] - st[i][0])))
+            path_yaw = route_yaw + math.degrees(math.atan(slope))
+            heading = math.radians(self._angle_delta(path_yaw, float(tf.rotation.yaw)))
+            cross = prof(s) - lat
+            angle = heading + math.atan2(1.2 * cross, speed + 1.0)
+            if getattr(self, "_max_steer_rad", None) is None:
+                try:
+                    self._max_steer_rad = math.radians(float(self.ego.get_physics_control().wheels[0].max_steer_angle))
+                except Exception:
+                    self._max_steer_rad = math.radians(70.0)
+            return max(-0.7, min(0.7, angle / self._max_steer_rad))
+        except Exception:
+            return None
+
+    def _profile_offset_here(self) -> float:
+        p = self._detour_profile
+        try:
+            loc = self.ego.get_location()
+            s, _lat = self._to_route(p["stations"], float(loc.x), float(loc.y))
+            return p["sign"] * p["prof"](s, p["l_out"], p["l_back"])
+        except Exception:
+            return self._route_offset
+
+    def _install_profile(self, p: dict) -> bool:
+        route = self._remaining_original_route()
+        if self._agent is None or not route:
+            return False
+        index = {id(wp): s for s, wp in p["stations"]}
+        plan = [(self._shift_route_waypoint(wp, p["sign"] * p["prof"](index.get(id(wp), 0.0), p["l_out"], p["l_back"])), opt)
+                for wp, opt in route]
+        try:
+            self._agent.set_global_plan(plan, stop_waypoint_creation=True, clean_queue=True)
+            log.info("oracle detour profile: side=%s hold=%.2f s=[%.1f, %.1f] ramps=%.1f/%.1f m v_ref=%.1f km/h",
+                     "left" if p["sign"] < 0 else "right", p["hold"], p["s_first"], p["s_last"], p["l_out"],
+                     p["l_back"], p["v_ref"] * 3.6)
+            return True
+        except Exception as exc:
+            self._report_route_plan_failure(f"profile plan rejected: {type(exc).__name__}: {exc}")
+            return False
 
     def _configure_debug_output(self) -> None:
         self._close_debug_output()

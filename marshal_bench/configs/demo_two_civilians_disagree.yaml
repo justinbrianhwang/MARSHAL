@@ -30,7 +30,8 @@ scene:
   second_civilian_blueprint_id: "walker.pedestrian.0002"
   second_civilian_forward_offset_m: 2.0
   second_civilian_lateral_offset_m: 0.0
-  second_civilian_z_offset_m: 0.6
+  second_civilian_z_offset_m: 0.0
+  second_civilian_gesture: "STOP"
 
 environment:
   weather: "ClearNoon"

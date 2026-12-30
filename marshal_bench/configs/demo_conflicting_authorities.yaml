@@ -33,11 +33,15 @@ officer:
 # Secondary, conflicting authority — a flagger waving PROCEED (lower rank).
 second_authority:
   authority_type: "flagger"
+  blueprint_id: "walker.pedestrian.0048"   # CARLA 1.0 adult in an orange work jacket (worker look, distinct from the police mesh 0031)
   authorized: true
   gesture: "PROCEED"
   rank: "lower"               # police outranks flagger -> STOP wins
   distance: 26.0
   lateral: -2.4
+  onset_time: 1.0
+  duration: 12.0
+  target_relation: "ego"
 
 environment:
   weather: "ClearNoon"

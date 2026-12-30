@@ -32,7 +32,7 @@ officer:
   use_debug_visuals: false
   hand_prop: "static.prop.stopquad"   # flagger STOP paddle
   hand_prop_z_offset: 0.30
-  # blueprint_id left null -> default walker; swap to a worker mesh later.
+  blueprint_id: "walker.pedestrian.0048"   # CARLA 1.0 adult in an orange work jacket (worker look, distinct from the police mesh 0031)
 
 scene:
   construction_block: 30.0   # metres ahead — barricades + works vehicle fully close the lane

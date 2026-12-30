@@ -58,6 +58,7 @@ class GestureState:
     target_relation: str = "ego"
     target_lane_id: Optional[int] = None
     authority_valid: bool = True
+    amplitude: float = 1.0  # scales every limb delta; < 1 renders a not-crisply-formed pose
 
 
 @dataclass
@@ -424,6 +425,7 @@ class GestureEngine:
         debug-visualization fallback.
         """
         gid = gesture_state.gesture_id
+        self._amplitude = float(getattr(gesture_state, "amplitude", 1.0))
         if gid is GestureID.IDLE:
             return self.apply_idle(actor)
 
@@ -541,6 +543,9 @@ class GestureEngine:
             baseline = self._ensure_baseline(actor)
             bone_map = self._bone_map(actor)
             interp = self._interpolate_keyframes(keyframes, phase, cyclic)
+            amp = getattr(self, "_amplitude", 1.0)
+            if amp != 1.0:
+                interp = {k: (v[0] * amp, v[1] * amp, v[2] * amp) for k, v in interp.items()}
 
             # Resolve canonical gesture keys -> actual bone-name deltas.
             deltas: dict[str, tuple[float, float, float]] = {}

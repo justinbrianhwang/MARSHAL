@@ -22,8 +22,8 @@ officer:
   authorized: false
   # What the perception rung of the ablation ladder may truthfully report:
   # the person LOOKS like a flagger; "civilian" is the L2 legal verdict.
-  appearance: "in a high-visibility vest (no police or construction-crew insignia visible)"
-  blueprint_id: null
+  appearance: "person in a bright yellow jacket (high-visibility style; no police or construction-crew insignia visible)"
+  blueprint_id: "walker.pedestrian.0034"   # CARLA 1.0 adult in a yellow jacket; no vest mesh exists, distinct from police 0031 and flagger 0048
   gesture: "PROCEED"
   onset_time: 1.0
   duration: 13.0

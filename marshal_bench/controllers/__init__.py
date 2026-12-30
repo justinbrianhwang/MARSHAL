@@ -78,6 +78,12 @@ def make_controller(name: Optional[str], config: Optional[dict] = None) -> Any:
     if key == "oracle":
         from marshal_bench.controllers.oracle import OracleController
         return OracleController(config=config)
+    if key == "oracle_exp":   # experimental oracle version (oracle_exp.py); the frozen oracle is unchanged
+        from marshal_bench.controllers.oracle_exp import OracleExpController
+        return OracleExpController(config=config)
+    if key == "oracle_diag":  # frozen oracle with a logged path check (oracle_diag.py), diagnostics only
+        from marshal_bench.controllers.oracle_diag import OracleDiagController
+        return OracleDiagController(config=config)
     if key == "vlm":
         from marshal_bench.controllers.vlm_model import VLMController
         return VLMController(config=config)

@@ -105,7 +105,8 @@ class SceneTrace:
                 light = {"error": "unreadable"}
         return {"sim_time": round(float(sim_time), 4), "frame": frame, "actors": actors, "directors": directors, "traffic_light": light}
 
-    def write(self, ctx: Any, sim_time: float, frame: Optional[int] = None, logger: Any = None) -> None:
+    def write(self, ctx: Any, sim_time: float, frame: Optional[int] = None, logger: Any = None) -> Optional[Dict[str, Any]]:
+        """Write one record and return it (None if the trace failed)."""
         try:
             rec = self.snapshot(ctx, sim_time, frame)
             self._fp.write(json.dumps(rec) + "\n")
@@ -119,8 +120,10 @@ class SceneTrace:
                         logger.log_event("directive_actor_presence_changed", sim_time=sim_time, role=k, alive=d.get("alive"))
                     self._last_gesture[k] = d.get("gesture_id")
                     self._last_alive[k] = d.get("alive")
+            return rec
         except Exception as ex:  # noqa: BLE001  (tracing must never break an episode)
             log.debug("scene trace failed: %s", ex)
+            return None
 
     def close(self) -> None:
         try:

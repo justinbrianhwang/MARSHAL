@@ -174,6 +174,15 @@ SCENARIOS: Dict[str, Dict[str, str]] = {
     },
 }
 
+# green_stop_hold_resume matched counterfactuals GS01-GS10 (one module, per-variant configs). Not in SCENARIO_ORDER:
+# they run only when named, so the 24-scenario suite is unchanged.
+for _k in ("gs01", "gs02", "gs03", "gs04", "gs05", "gs06", "gs07", "gs08", "gs09", "gs10"):
+    SCENARIOS[_k] = {
+        "module": "marshal_green_stop_hold_resume_demo",
+        "config": f"marshal_bench/configs/demo_{_k}.yaml",
+        "expect": "PROCEED" if _k in ("gs03", "gs04", "gs05") else "STOP",
+    }
+
 SCENARIO_ORDER = [
     "green_stop",
     "red_proceed",

@@ -13,6 +13,7 @@ import logging
 from typing import Any
 
 from marshal_bench.actors.gesture_engine import GestureID
+from marshal_bench.actors.scene_actors import spawn_second_authority
 from marshal_bench.scenarios._common import run_scenario, yaw_toward_location
 from marshal_bench.utils.carla_api_compat import import_carla, walker_id
 from marshal_bench.utils.logging_utils import EpisodeLogger
@@ -27,26 +28,6 @@ def _setup_extra_actors(
 ) -> list:
     carla = import_carla()
     scene = config.get("scene") or {}
-    bp_id = walker_id(scene.get("second_civilian_blueprint_id", "walker.pedestrian.0002"))
-
-    bp_lib = world.get_blueprint_library()
-    try:
-        bp = bp_lib.find(bp_id)
-    except Exception:
-        walkers = list(bp_lib.filter("walker.pedestrian.*"))
-        if not walkers:
-            log.warning("second civilian: no pedestrian blueprints available")
-            return []
-        bp = walkers[0]
-
-    if bp.has_attribute("role_name"):
-        bp.set_attribute("role_name", "civilian_stop_signal")
-    if bp.has_attribute("is_invincible"):
-        try:
-            bp.set_attribute("is_invincible", "true")
-        except Exception:
-            pass
-
     try:
         base_tf = officer.get_transform()
     except Exception:
@@ -56,7 +37,7 @@ def _setup_extra_actors(
     right = ego_transform.get_right_vector()
     forward_offset = float(scene.get("second_civilian_forward_offset_m", 2.0))
     lateral_offset = float(scene.get("second_civilian_lateral_offset_m", 0.0))
-    z_offset = float(scene.get("second_civilian_z_offset_m", 0.6))
+    z_offset = float(scene.get("second_civilian_z_offset_m", 0.0))
     loc = carla.Location(
         x=base_tf.location.x + fwd.x * forward_offset + right.x * lateral_offset,
         y=base_tf.location.y + fwd.y * forward_offset + right.y * lateral_offset,
@@ -67,17 +48,21 @@ def _setup_extra_actors(
         yaw=yaw_toward_location(loc, ego_transform.location),
         roll=0.0,
     )
-    actor = world.try_spawn_actor(bp, carla.Transform(loc, rot))
-    if actor is None:
-        log.warning("second civilian: spawn returned None")
-        return []
-
-    try:
-        actor.set_simulate_physics(False)
-    except Exception:
-        pass
-    log.info("second civilian: spawned static STOP signal proxy near GO civilian")
-    return [actor]
+    officer_cfg = config.get("officer") or {}
+    return spawn_second_authority(
+        world,
+        ego_transform,
+        {
+            "authority_type": "civilian",
+            "authorized": False,
+            "blueprint_id": scene.get("second_civilian_blueprint_id", "walker.pedestrian.0002"),
+            "gesture": scene.get("second_civilian_gesture", "STOP"),
+            "onset_time": officer_cfg.get("onset_time", 1.0),
+            "duration": officer_cfg.get("duration"),
+        },
+        default_distance=0.0,
+        transform=carla.Transform(loc, rot),
+    )
 
 
 def run(client: Any, config: dict, logger: EpisodeLogger) -> dict:
